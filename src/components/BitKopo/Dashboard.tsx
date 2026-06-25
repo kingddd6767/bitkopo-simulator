@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, DAILY_INTEREST_RATE } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { LtvMeter } from './LtvMeter';
@@ -50,15 +50,16 @@ export function Dashboard({
   // Static interest estimates (no live accrual)
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
   const monthlyInterestKes = dailyInterestKes * 30;
+  const [alertDismissed, setAlertDismissed] = useState(false);
 
   return (
     <div className="space-y-4 pb-6">
       {/* Alert banner */}
-      {showAlert && (
+      {showAlert && !alertDismissed && (
         <div className="bg-orange-50 dark:bg-orange-950 border border-orange-300 dark:border-orange-700 rounded-2xl p-4">
           <div className="flex items-start gap-3">
             <span className="text-2xl">⚠️</span>
-            <div>
+            <div className="flex-1">
               <p className="font-bold text-orange-800 dark:text-orange-200 text-sm">
                 {d.alertBanner(wallet.alertThresholdLtv)}
               </p>
@@ -76,6 +77,13 @@ export function Dashboard({
                 {d.repay}
               </Button>
             </div>
+            <button
+              onClick={() => setAlertDismissed(true)}
+              className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 text-lg leading-none flex-shrink-0 mt-0.5"
+              aria-label="Dismiss alert"
+            >
+              ✕
+            </button>
           </div>
         </div>
       )}
