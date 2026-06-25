@@ -3,7 +3,7 @@ import {
   WalletState, formatKes, formatBtc, formatSats, formatLtv,
   satsToKes, calculateLtv, maxBorrowKes, kesToSats, satsToBtc,
   getLtvStatus, generateMpesaRef, generateBtcAddress, generateLightningInvoice,
-  MAX_LOAN_KES, MIN_DRAW_KES, SATS_PER_BTC,
+  MAX_LOAN_KES, MIN_DRAW_KES, SATS_PER_BTC, DAILY_INTEREST_RATE,
 } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -241,8 +241,12 @@ export function CreditActions({ wallet, btcPriceUsd, lang, onDraw, onRepay, onWi
                   <span className="font-bold">KSh {formatKes(wallet.loanBalanceKes)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">{t.dashboard.interestAccrued}</span>
-                  <span className="font-bold text-yellow-600">KSh {formatKes(wallet.interestAccruedKes)}</span>
+                  <span className="text-gray-500">{lang === 'en' ? 'Daily interest' : 'Riba ya kila siku'}</span>
+                  <span className="font-bold text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">{lang === 'en' ? 'Monthly interest' : 'Riba ya kila mwezi'}</span>
+                  <span className="font-bold text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE * 30)}</span>
                 </div>
                 <div className="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1 mt-1">
                   <span className="font-semibold">{lang === 'en' ? 'Total owed' : 'Jumla inayodaiwa'}</span>

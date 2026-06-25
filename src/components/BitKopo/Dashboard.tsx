@@ -1,5 +1,5 @@
 import React from 'react';
-import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus } from '@/lib/walletState';
+import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, DAILY_INTEREST_RATE } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { LtvMeter } from './LtvMeter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,6 +46,10 @@ export function Dashboard({
   const collateral = btcValueKes;
   const targetLoan = collateral * targetLtv;
   const repayToTarget = Math.max(0, totalLoan - targetLoan);
+
+  // Static interest estimates (no live accrual)
+  const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
+  const monthlyInterestKes = dailyInterestKes * 30;
 
   return (
     <div className="space-y-4 pb-6">
@@ -193,11 +197,13 @@ export function Dashboard({
           </Card>
           <Card className="rounded-2xl">
             <CardContent className="p-4">
-              <div className="text-xs text-gray-500 dark:text-gray-400">{d.interestAccrued}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">{d.dailyInterest}</div>
               <div className="text-xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-                KSh {formatKes(wallet.interestAccruedKes)}
+                KSh {formatKes(dailyInterestKes)}
               </div>
-              <div className="text-[10px] text-gray-400 mt-1">{d.interestClock}</div>
+              <div className="text-[10px] text-gray-400 mt-1">
+                {d.monthlyInterest}: KSh {formatKes(monthlyInterestKes)}
+              </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl">

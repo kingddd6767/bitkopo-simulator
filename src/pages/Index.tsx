@@ -6,9 +6,6 @@ import {
   loadWalletState,
   saveWalletState,
   resetWalletState,
-  accrueInterest,
-  kesToSats,
-  btcToSats,
 } from '@/lib/walletState';
 import { Language } from '@/lib/translations';
 import { Onboarding } from '@/components/BitKopo/Onboarding';
@@ -47,18 +44,7 @@ export default function Index() {
     });
   }, []);
 
-  // Interest accrual tick
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setWallet(prev => {
-        if (prev.loanBalanceKes <= 0 && prev.interestAccruedKes <= 0) return prev;
-        const next = accrueInterest(prev);
-        saveWalletState(next);
-        return next;
-      });
-    }, 500); // tick every 0.5 seconds
-    return () => clearInterval(interval);
-  }, []);
+  // No live interest accrual ticker — interest is shown as static daily/monthly estimates
 
   // Handlers
   function handleBuy(kesAmount: number, satsAmount: number) {

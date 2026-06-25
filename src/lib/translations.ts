@@ -55,7 +55,9 @@ export const translations = {
       alertThreshold: 'Your Alert Level',
       alertBanner: (ltv: number) => `Your LTV has reached your personal alert level of ${ltv}%. Would you like to repay to bring it down?`,
       repayToTarget: (amount: string, target: number) => `Repay KSh ${amount} to return to ${target}% LTV`,
-      interestClock: '1 second = 1 day in demo mode',
+      dailyInterest: 'Daily interest',
+      monthlyInterest: 'Monthly interest',
+      interestRate: '15% per year',
     },
 
     // Buy BTC
@@ -264,7 +266,9 @@ export const translations = {
       alertThreshold: 'Kiwango Chako cha Tahadhari',
       alertBanner: (ltv: number) => `LTV yako imefika kiwango chako cha tahadhari cha ${ltv}%. Je, ungependa kulipa ili kuipunguza?`,
       repayToTarget: (amount: string, target: number) => `Lipa KSh ${amount} kurudi kwa LTV ya ${target}%`,
-      interestClock: '1 sekunde = siku 1 katika hali ya demo',
+      dailyInterest: 'Riba ya kila siku',
+      monthlyInterest: 'Riba ya kila mwezi',
+      interestRate: '15% kwa mwaka',
     },
 
     buy: {
