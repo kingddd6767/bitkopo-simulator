@@ -111,7 +111,7 @@ export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
         <CardContent className="p-4 space-y-3">
           <div className="text-center">
             <div className="text-4xl mb-2">₿</div>
-            <div className="text-xl font-black text-orange-500">BitaKopi</div>
+            <div className="text-xl font-black text-orange-500">BitKopo</div>
             <div className="text-xs text-gray-500 mt-1">{t.appTagline}</div>
             <Badge className="mt-2 bg-green-600 hover:bg-green-600 text-white">
               🔒 {t.noLiquidation}

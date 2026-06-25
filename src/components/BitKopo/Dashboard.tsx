@@ -83,7 +83,7 @@ export function Dashboard({
             <span className="text-white font-black text-sm">₿</span>
           </div>
           <div>
-            <div className="font-black text-lg leading-none text-gray-900 dark:text-white">BitaKopi</div>
+            <div className="font-black text-lg leading-none text-gray-900 dark:text-white">BitKopo</div>
             <div className="text-xs text-gray-500">{t.appTagline}</div>
           </div>
         </div>

@@ -108,7 +108,7 @@ export function Onboarding({ lang, onComplete }: OnboardingProps) {
 
       {/* App name */}
       <div className="mt-8 text-center">
-        <div className="text-2xl font-black text-orange-400">₿itaKopi</div>
+        <div className="text-2xl font-black text-orange-400">₿itKopo</div>
         <div className="text-xs text-gray-500 mt-1">{t.appTagline}</div>
       </div>
     </div>

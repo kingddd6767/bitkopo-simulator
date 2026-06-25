@@ -235,10 +235,10 @@ export function Simulator({ wallet, btcPriceUsd, lang }: SimulatorProps) {
                 )}
               </div>
 
-              {/* BitaKopi */}
+              {/* BitKopo */}
               <div className="rounded-xl p-3 text-xs bg-green-50 dark:bg-green-950 border border-green-300 dark:border-green-700 flex items-center justify-between">
                 <div>
-                  <div className="font-black text-green-800 dark:text-green-300">₿itaKopi</div>
+                  <div className="font-black text-green-800 dark:text-green-300">₿itKopo</div>
                   <div className="text-green-600">{t.noLiquidation}</div>
                 </div>
                 <span className="text-green-700 dark:text-green-400 font-black text-sm">🔒 YOURS</span>

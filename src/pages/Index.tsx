@@ -11,13 +11,13 @@ import {
   btcToSats,
 } from '@/lib/walletState';
 import { Language } from '@/lib/translations';
-import { Onboarding } from '@/components/BitaKopi/Onboarding';
-import { Dashboard } from '@/components/BitaKopi/Dashboard';
-import { BuyBitcoin } from '@/components/BitaKopi/BuyBitcoin';
-import { CreditActions } from '@/components/BitaKopi/CreditActions';
-import { Simulator } from '@/components/BitaKopi/Simulator';
-import { Education } from '@/components/BitaKopi/Education';
-import { Settings } from '@/components/BitaKopi/Settings';
+import { Onboarding } from '@/components/BitKopo/Onboarding';
+import { Dashboard } from '@/components/BitKopo/Dashboard';
+import { BuyBitcoin } from '@/components/BitKopo/BuyBitcoin';
+import { CreditActions } from '@/components/BitKopo/CreditActions';
+import { Simulator } from '@/components/BitKopo/Simulator';
+import { Education } from '@/components/BitKopo/Education';
+import { Settings } from '@/components/BitKopo/Settings';
 import { cn } from '@/lib/utils';
 
 type Tab = 'dashboard' | 'buy' | 'credit' | 'simulator' | 'education' | 'settings';
@@ -26,7 +26,7 @@ const MOCK_BTC_PRICE_USD = 108000;
 
 export default function Index() {
   useSeoMeta({
-    title: 'BitaKopi — Bitcoin Savings & Credit for Kenya',
+    title: 'BitKopo — Bitcoin Savings & Credit for Kenya',
     description: 'Borrow against your Bitcoin without selling. No liquidation, ever. The safest Bitcoin-backed credit for Kenya.',
   });
 

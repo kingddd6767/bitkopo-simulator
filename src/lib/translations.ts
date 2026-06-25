@@ -3,7 +3,7 @@ export type Language = 'en' | 'sw';
 export const translations = {
   en: {
     // App
-    appName: 'BitaKopi',
+    appName: 'BitKopo',
     appTagline: 'Bitcoin-Backed Savings & Credit',
     noLiquidation: 'No Liquidation. Ever.',
     vibed: 'Vibed with Shakespeare',
@@ -20,7 +20,7 @@ export const translations = {
       screen2Body: 'When you need KES, you do NOT have to sell your Bitcoin. You can use it as collateral and borrow against it. Your Bitcoin stays safe, and you get cash. When Bitcoin price goes up, so does your collateral value — and you can borrow even more.',
       screen2Sub: 'This is how the wealthy have used land and gold for generations.',
       screen3Title: 'We NEVER Sell Your Bitcoin',
-      screen3Body: 'Many platforms will automatically sell your Bitcoin if the price drops — this is called liquidation. It is devastating and permanent. BitaKopi is different: No matter what the price does, your Bitcoin stays in your account. Always.',
+      screen3Body: 'Many platforms will automatically sell your Bitcoin if the price drops — this is called liquidation. It is devastating and permanent. BitKopo is different: No matter what the price does, your Bitcoin stays in your account. Always.',
       screen3Sub: 'If the price drops and your loan gets risky, we block new draws — but we never touch your Bitcoin.',
       screen3Badge: '🔒 Your Bitcoin Is Always Yours',
     },
@@ -215,7 +215,7 @@ export const translations = {
   },
 
   sw: {
-    appName: 'BitaKopi',
+    appName: 'BitKopo',
     appTagline: 'Akiba ya Bitcoin & Mkopo',
     noLiquidation: 'Hakuna Kuuza Bitcoin. Kamwe.',
     vibed: 'Iliundwa na Shakespeare',
@@ -231,7 +231,7 @@ export const translations = {
       screen2Body: 'Unapohitaji KES, HUHITAJI kuuza Bitcoin yako. Unaweza kuitumia kama dhamana na kukopa dhidi yake. Bitcoin yako inabaki salama, nawe unapata pesa. Bei ya Bitcoin ikipanda, dhamana yako inaongezeka — na unaweza kukopa zaidi.',
       screen2Sub: 'Hivi ndivyo matajiri wanavyotumia ardhi na dhahabu kwa vizazi.',
       screen3Title: 'HATUTAUZA Bitcoin Yako',
-      screen3Body: 'Majukwaa mengi yatauza Bitcoin yako kiotomatiki bei ikishuka — hii inaitwa "liquidation". Ni mbaya na ya kudumu. BitaKopi ni tofauti: Bila kujali bei inafanya nini, Bitcoin yako inabaki kwenye akaunti yako. Daima.',
+      screen3Body: 'Majukwaa mengi yatauza Bitcoin yako kiotomatiki bei ikishuka — hii inaitwa "liquidation". Ni mbaya na ya kudumu. BitKopo ni tofauti: Bila kujali bei inafanya nini, Bitcoin yako inabaki kwenye akaunti yako. Daima.',
       screen3Sub: 'Bei ikishuka na mkopo wako ukiwa hatarini, tunazuia michango mipya — lakini hatugusi Bitcoin yako.',
       screen3Badge: '🔒 Bitcoin Yako Ni Yako Daima',
     },
