@@ -65,7 +65,7 @@ export function Dashboard({
             <span className="text-2xl">⚠️</span>
             <div className="flex-1">
               <p className="font-bold text-orange-800 dark:text-orange-200 text-sm">
-                {d.alertBanner(wallet.alertThresholdLtv)}
+                {d.alertBanner(parseFloat((ltv * 100).toFixed(1)), wallet.alertThresholdLtv)}
               </p>
               {repayToTarget > 0 && (
                 <p className="text-orange-700 dark:text-orange-300 text-xs mt-1">
