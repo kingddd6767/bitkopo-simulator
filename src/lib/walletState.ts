@@ -37,7 +37,7 @@ export const INITIAL_STATE: WalletState = {
   demoStartTime: Date.now(),
 };
 
-export const STORAGE_KEY = 'bitkopo_wallet_v1';
+export const STORAGE_KEY = 'bitkopo_wallet_v2';
 
 export function loadWalletState(): WalletState {
   try {
