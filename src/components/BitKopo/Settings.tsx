@@ -120,7 +120,7 @@ export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
           <div className="text-xs text-gray-400 text-center space-y-0.5">
             <p>{lang === 'en' ? 'Demo Mode — All balances are simulated' : 'Hali ya Demo — Salio zote zimeigizwa'}</p>
             <p>{lang === 'en' ? 'Interest: 15% per year (1 sec = 1 day in demo)' : 'Riba: 15% kwa mwaka (1 sekunde = siku 1 katika demo)'}</p>
-            <p>{lang === 'en' ? 'Max loan: KSh 1,000,000 · Max LTV: 80%' : 'Mkopo wa juu: KSh 1,000,000 · LTV ya juu: 80%'}</p>
+            <p>{lang === 'en' ? 'Max loan: KSh 100,000 · Max LTV: 80%' : 'Mkopo wa juu: KSh 100,000 · LTV ya juu: 80%'}</p>
           </div>
         </CardContent>
       </Card>

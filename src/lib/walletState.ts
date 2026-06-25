@@ -63,7 +63,7 @@ export function resetWalletState(): WalletState {
 export const ANNUAL_INTEREST_RATE = 0.15; // 15%
 export const DAILY_INTEREST_RATE = ANNUAL_INTEREST_RATE / 365;
 export const MAX_LTV = 0.80;
-export const MAX_LOAN_KES = 1_000_000;
+export const MAX_LOAN_KES = 100_000;
 export const MIN_DRAW_KES = 1;
 export const USD_TO_KES = 130;
 export const SATS_PER_BTC = 100_000_000;
