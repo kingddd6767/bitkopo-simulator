@@ -30,8 +30,10 @@ export default function Index() {
   const [wallet, setWallet] = useState<WalletState>(() => loadWalletState());
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
+  const [overridePrice, setOverridePrice] = useState<number | null>(null);
 
-  const { data: btcPriceUsd = MOCK_BTC_PRICE_USD, isSuccess: isPriceLive } = useBtcPrice();
+  const { data: liveBtcPrice = MOCK_BTC_PRICE_USD, isSuccess: isPriceLive } = useBtcPrice();
+  const btcPriceUsd = overridePrice ?? liveBtcPrice;
 
   const lang: Language = wallet.language;
 
@@ -145,7 +147,8 @@ export default function Index() {
           <Dashboard
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
-            isPriceLive={isPriceLive}
+            isPriceLive={isPriceLive && overridePrice === null}
+            isOverridePrice={overridePrice !== null}
             lang={lang}
             onDraw={navigateToCreditDraw}
             onRepay={navigateToCreditRepay}
@@ -195,6 +198,9 @@ export default function Index() {
             lang={lang}
             onUpdate={updates => updateWallet(updates)}
             onReset={handleReset}
+            liveBtcPrice={liveBtcPrice}
+            overridePrice={overridePrice}
+            onOverridePrice={setOverridePrice}
           />
         )}
       </main>

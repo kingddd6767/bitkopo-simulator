@@ -13,9 +13,12 @@ interface SettingsProps {
   lang: Language;
   onUpdate: (updates: Partial<WalletState>) => void;
   onReset: () => void;
+  liveBtcPrice: number;
+  overridePrice: number | null;
+  onOverridePrice: (price: number | null) => void;
 }
 
-export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
+export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, overridePrice, onOverridePrice }: SettingsProps) {
   const t = translations[lang];
   const s = t.settings;
 
@@ -103,6 +106,72 @@ export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Demo Price Override */}
+      <Card className="rounded-2xl border-2 border-purple-200 dark:border-purple-800">
+        <CardContent className="p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-sm font-semibold">
+                🧪 {lang === 'en' ? 'Simulate BTC Price' : 'Igiza Bei ya BTC'}
+              </Label>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {lang === 'en'
+                  ? 'Drag to see how price changes affect your LTV and alerts'
+                  : 'Buruta kuona jinsi mabadiliko ya bei yanavyoathiri LTV na arifa zako'}
+              </p>
+            </div>
+            {overridePrice !== null && (
+              <button
+                onClick={() => onOverridePrice(null)}
+                className="text-xs text-purple-600 hover:text-purple-800 font-semibold underline"
+              >
+                {lang === 'en' ? 'Reset' : 'Weka upya'}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-gray-500">
+              {lang === 'en' ? 'Live price' : 'Bei halisi'}:
+            </span>
+            <span className="text-sm font-bold">${liveBtcPrice.toLocaleString()}</span>
+          </div>
+
+          <Slider
+            min={10000}
+            max={200000}
+            step={1000}
+            value={[overridePrice ?? liveBtcPrice]}
+            onValueChange={([v]) => onOverridePrice(v)}
+            className="w-full"
+          />
+
+          <div className="flex justify-between text-xs text-gray-400">
+            <span>$10k</span>
+            <span>$50k</span>
+            <span>$100k</span>
+            <span>$150k</span>
+            <span>$200k</span>
+          </div>
+
+          <div className={`rounded-xl p-3 text-center ${overridePrice !== null ? 'bg-purple-50 dark:bg-purple-950' : 'bg-gray-50 dark:bg-gray-800'}`}>
+            <div className="text-xs text-gray-500 mb-1">
+              {lang === 'en' ? 'Simulated price' : 'Bei iliyoigizwa'}
+            </div>
+            <div className={`text-2xl font-black ${overridePrice !== null ? 'text-purple-600' : 'text-gray-400'}`}>
+              ${(overridePrice ?? liveBtcPrice).toLocaleString()}
+            </div>
+            {overridePrice !== null && (
+              <div className="text-xs text-purple-500 mt-1">
+                {overridePrice < liveBtcPrice
+                  ? `↓ ${((1 - overridePrice / liveBtcPrice) * 100).toFixed(0)}% ${lang === 'en' ? 'below live' : 'chini ya halisi'}`
+                  : `↑ ${((overridePrice / liveBtcPrice - 1) * 100).toFixed(0)}% ${lang === 'en' ? 'above live' : 'juu ya halisi'}`}
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 

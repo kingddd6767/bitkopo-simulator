@@ -12,6 +12,7 @@ interface DashboardProps {
   wallet: WalletState;
   btcPriceUsd: number;
   isPriceLive: boolean;
+  isOverridePrice?: boolean;
   lang: Language;
   onDraw: () => void;
   onRepay: () => void;
@@ -24,6 +25,7 @@ export function Dashboard({
   wallet,
   btcPriceUsd,
   isPriceLive,
+  isOverridePrice,
   lang,
   onDraw,
   onRepay,
@@ -149,20 +151,34 @@ export function Dashboard({
       </div>
 
       {/* BTC Price chip */}
-      <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-xl px-3 py-2">
+      <div className={cn(
+        'flex items-center gap-2 rounded-xl px-3 py-2',
+        isOverridePrice
+          ? 'bg-purple-100 dark:bg-purple-950 border border-purple-300 dark:border-purple-700'
+          : 'bg-gray-100 dark:bg-gray-800'
+      )}>
         <span className="text-orange-500 font-bold text-sm">₿</span>
         <span className="text-xs text-gray-600 dark:text-gray-400">
-          {isPriceLive ? t.common.livePrice : t.common.mockPrice}:
+          {isOverridePrice
+            ? (lang === 'en' ? 'Simulated price' : 'Bei iliyoigizwa')
+            : isPriceLive ? t.common.livePrice : t.common.mockPrice}:
         </span>
         <span className="font-bold text-gray-900 dark:text-white text-sm">
           ${btcPriceUsd.toLocaleString()} / KSh {Math.round(btcPriceKes).toLocaleString()}
         </span>
-        {isPriceLive && (
-          <span className="ml-auto flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-[10px] text-green-600">LIVE</span>
-          </span>
-        )}
+        <span className="ml-auto flex items-center gap-1">
+          {isOverridePrice ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-purple-500" />
+              <span className="text-[10px] text-purple-600 font-semibold">SIM</span>
+            </>
+          ) : isPriceLive ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-[10px] text-green-600">LIVE</span>
+            </>
+          ) : null}
+        </span>
       </div>
 
       {/* M-Pesa Balance */}
