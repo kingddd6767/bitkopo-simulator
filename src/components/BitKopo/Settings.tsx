@@ -76,7 +76,7 @@ export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600 dark:text-gray-400">{s.alertOptIn}</span>
-                <Badge className="bg-orange-500 hover:bg-orange-500 text-white">
+                <Badge className="bg-green-600 hover:bg-green-600 text-white">
                   {wallet.alertThresholdLtv}% LTV
                 </Badge>
               </div>
@@ -91,15 +91,15 @@ export function Settings({ wallet, lang, onUpdate, onReset }: SettingsProps) {
               />
 
               <div className="flex justify-between text-xs text-gray-400">
-                <span>10% (Safest)</span>
-                <span>25% (Default)</span>
+                <span>10%</span>
+                <span>25% ({lang === 'en' ? 'Default' : 'Chaguo-msingi'})</span>
                 <span>40%</span>
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-950 rounded-xl p-3 text-xs text-blue-700 dark:text-blue-300">
+              <div className="bg-green-50 dark:bg-green-950 rounded-xl p-3 text-xs text-green-700 dark:text-green-300 leading-relaxed">
                 {lang === 'en'
-                  ? `You'll be alerted when LTV reaches ${wallet.alertThresholdLtv}%. This is a notification only — your Bitcoin is never sold.`
-                  : `Utaarifiwa LTV inapofika ${wallet.alertThresholdLtv}%. Hii ni arifa tu — Bitcoin yako haiuzwi kamwe.`}
+                  ? `When Bitcoin's price rises and your LTV drops to ${wallet.alertThresholdLtv}% or below, you'll get a nudge that now is a great time to repay. A notification only — your Bitcoin is never touched.`
+                  : `Bei ya Bitcoin ikipanda na LTV yako ikishuka hadi ${wallet.alertThresholdLtv}% au chini, utapata onyo kwamba sasa ni wakati mzuri wa kulipa. Arifa tu — Bitcoin yako haigusiwi kamwe.`}
               </div>
             </>
           )}

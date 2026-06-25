@@ -39,43 +39,62 @@ describe('calculateLtv', () => {
   });
 });
 
-describe('LTV alert threshold logic', () => {
-  // This tests the condition used in Dashboard.tsx:
-  // showAlert = alertEnabled && totalLoan > 0 && ltv * 100 >= alertThresholdLtv
+describe('Low LTV repay opportunity alert', () => {
+  // showLowLtvAlert = alertEnabled && totalLoan > 0 && ltv * 100 <= alertThresholdLtv
+  // Fires when LTV DROPS TO OR BELOW the threshold — BTC price went up, good time to repay
 
-  function shouldShowAlert(ltvDecimal: number, thresholdPct: number, alertEnabled = true, totalLoan = 1000): boolean {
-    return alertEnabled && totalLoan > 0 && ltvDecimal * 100 >= thresholdPct;
+  function shouldShowLowLtvAlert(ltvDecimal: number, thresholdPct: number, alertEnabled = true, totalLoan = 1000): boolean {
+    return alertEnabled && totalLoan > 0 && ltvDecimal * 100 <= thresholdPct;
   }
 
-  it('does NOT alert when LTV is below threshold', () => {
-    // LTV 20%, threshold 25% → should NOT fire
-    expect(shouldShowAlert(0.20, 25)).toBe(false);
+  it('alerts when LTV drops to exactly the threshold', () => {
+    // LTV 25%, threshold 25% → fires: "great time to repay!"
+    expect(shouldShowLowLtvAlert(0.25, 25)).toBe(true);
   });
 
-  it('alerts when LTV exactly equals threshold', () => {
-    // LTV 25%, threshold 25% → should fire
-    expect(shouldShowAlert(0.25, 25)).toBe(true);
+  it('alerts when LTV is below the threshold', () => {
+    // LTV 15%, threshold 25% → fires: BTC price rose, LTV dropped
+    expect(shouldShowLowLtvAlert(0.15, 25)).toBe(true);
   });
 
-  it('alerts when LTV is above threshold', () => {
-    // LTV 35%, threshold 25% → should fire (this was the reported bug case)
-    expect(shouldShowAlert(0.35, 25)).toBe(true);
+  it('does NOT alert when LTV is above the threshold', () => {
+    // LTV 35%, threshold 25% → no alert: LTV is too high, not a repay opportunity yet
+    expect(shouldShowLowLtvAlert(0.35, 25)).toBe(false);
   });
 
   it('does NOT alert when alerts are disabled', () => {
-    expect(shouldShowAlert(0.35, 25, false)).toBe(false);
+    expect(shouldShowLowLtvAlert(0.15, 25, false)).toBe(false);
   });
 
   it('does NOT alert when there is no loan', () => {
-    expect(shouldShowAlert(0.35, 25, true, 0)).toBe(false);
+    // No loan means nothing to repay
+    expect(shouldShowLowLtvAlert(0.15, 25, true, 0)).toBe(false);
   });
 
-  it('alerts at 30% LTV with 25% threshold', () => {
-    expect(shouldShowAlert(0.30, 25)).toBe(true);
+  it('alerts at 10% LTV with 25% threshold (BTC price surged)', () => {
+    expect(shouldShowLowLtvAlert(0.10, 25)).toBe(true);
   });
 
-  it('does NOT alert at 24.9% LTV with 25% threshold', () => {
-    expect(shouldShowAlert(0.249, 25)).toBe(false);
+  it('does NOT alert at 25.1% LTV with 25% threshold', () => {
+    expect(shouldShowLowLtvAlert(0.251, 25)).toBe(false);
+  });
+});
+
+describe('High LTV educational info banner', () => {
+  // showHighLtvInfo = totalLoan > 0 && ltvStatus === 'danger' (>= 80%)
+  // Not a crisis — just educational: "other platforms would liquidate you here, we won't"
+
+  it('shows info banner at 80% LTV with a loan', () => {
+    expect(getLtvStatus(0.80)).toBe('danger');
+  });
+
+  it('does NOT show at 79% LTV', () => {
+    expect(getLtvStatus(0.79)).toBe('high');
+    expect(getLtvStatus(0.79)).not.toBe('danger');
+  });
+
+  it('shows at 90% LTV', () => {
+    expect(getLtvStatus(0.90)).toBe('danger');
   });
 });
 

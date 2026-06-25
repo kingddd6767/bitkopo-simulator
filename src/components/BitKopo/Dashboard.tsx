@@ -41,65 +41,91 @@ export function Dashboard({
   const ltvStatus = getLtvStatus(ltv);
   const btcPriceKes = btcPriceUsd * USD_TO_KES;
 
-  // Alert threshold check
-  const showAlert = wallet.alertEnabled && totalLoan > 0 && ltv * 100 >= wallet.alertThresholdLtv;
-  // Amount needed to repay to get LTV to target
-  const targetLtv = wallet.alertThresholdLtv / 100;
-  const collateral = btcValueKes;
-  const targetLoan = collateral * targetLtv;
-  const repayToTarget = Math.max(0, totalLoan - targetLoan);
+  // Low LTV alert — BTC price went up, good time to repay
+  const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
+  const showLowLtvAlert = wallet.alertEnabled && totalLoan > 0 && ltv * 100 <= wallet.alertThresholdLtv;
+
+  // High LTV info — educational, not a crisis
+  const showHighLtvInfo = totalLoan > 0 && ltvStatus === 'danger';
+
+  const canRaiseThreshold = wallet.alertThresholdLtv < 40;
+  const raiseThreshold = Math.min(40, wallet.alertThresholdLtv + 5);
 
   // Static interest estimates (no live accrual)
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
   const monthlyInterestKes = dailyInterestKes * 30;
 
-  const canLowerThreshold = wallet.alertThresholdLtv > 10;
-  const lowerThreshold = Math.max(10, wallet.alertThresholdLtv - 5);
-
   return (
     <div className="space-y-4 pb-6">
-      {/* Alert banner */}
-      {showAlert && (
-        <div className="bg-orange-50 dark:bg-orange-950 border border-orange-300 dark:border-orange-700 rounded-2xl p-4">
+
+      {/* 🟢 Low LTV alert — repay opportunity */}
+      {showLowLtvAlert && (
+        <div className="bg-green-50 dark:bg-green-950 border border-green-400 dark:border-green-700 rounded-2xl p-4">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">⚠️</span>
+            <span className="text-2xl">🎉</span>
             <div className="flex-1">
-              <p className="font-bold text-orange-800 dark:text-orange-200 text-sm">
-                {d.alertBanner(parseFloat((ltv * 100).toFixed(1)), wallet.alertThresholdLtv)}
+              <p className="font-bold text-green-800 dark:text-green-200 text-sm">
+                {d.lowLtvAlertTitle(currentLtvPct)}
               </p>
-              {repayToTarget > 0 && (
-                <p className="text-orange-700 dark:text-orange-300 text-xs mt-1">
-                  {d.repayToTarget(formatKes(repayToTarget), wallet.alertThresholdLtv)}
+              <p className="text-green-700 dark:text-green-300 text-xs mt-1 leading-relaxed">
+                {d.lowLtvAlertBody}
+              </p>
+              {totalLoan > 0 && (
+                <p className="text-green-700 dark:text-green-300 text-xs mt-1 font-medium">
+                  {d.repayToTarget(formatKes(totalLoan), wallet.alertThresholdLtv)}
                 </p>
               )}
-              {/* Actions row */}
               <div className="flex flex-wrap gap-2 mt-3">
                 <Button
                   size="sm"
-                  className="bg-orange-500 hover:bg-orange-400 text-white text-xs h-8"
+                  className="bg-green-600 hover:bg-green-500 text-white text-xs h-8"
                   onClick={onRepay}
                 >
                   💰 {d.repay}
                 </Button>
-                {canLowerThreshold && (
+                {canRaiseThreshold && (
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-orange-400 text-orange-800 dark:text-orange-200 text-xs h-8"
-                    onClick={() => onUpdateWallet({ alertThresholdLtv: lowerThreshold })}
+                    className="border-green-400 text-green-800 dark:text-green-200 text-xs h-8"
+                    onClick={() => onUpdateWallet({ alertThresholdLtv: raiseThreshold })}
                   >
-                    🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
+                    🔔 {lang === 'en' ? `Raise alert to ${raiseThreshold}%` : `Ongeza hadi ${raiseThreshold}%`}
                   </Button>
                 )}
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-orange-300 text-orange-600 dark:text-orange-400 text-xs h-8"
+                  className="border-green-300 text-green-700 dark:text-green-400 text-xs h-8"
                   onClick={() => onUpdateWallet({ alertEnabled: false })}
                 >
                   🔕 {lang === 'en' ? 'Disable alerts' : 'Zima arifa'}
                 </Button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🔵 High LTV info — educational banner, not a crisis */}
+      {showHighLtvInfo && (
+        <div className="bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-700 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">ℹ️</span>
+            <div className="flex-1">
+              <p className="font-bold text-blue-800 dark:text-blue-200 text-sm">
+                {d.highLtvInfoTitle}
+              </p>
+              <p className="text-blue-700 dark:text-blue-300 text-xs mt-1 leading-relaxed">
+                {d.highLtvInfoBody(currentLtvPct)}
+              </p>
+              <Button
+                size="sm"
+                className="mt-3 bg-blue-600 hover:bg-blue-500 text-white text-xs h-8"
+                onClick={onRepay}
+              >
+                💰 {lang === 'en' ? 'Repay when ready' : 'Lipa utakapokuwa tayari'}
+              </Button>
             </div>
           </div>
         </div>
