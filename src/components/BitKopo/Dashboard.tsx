@@ -50,6 +50,8 @@ export function Dashboard({
 
   const canRaiseThreshold = wallet.alertThresholdLtv < 40;
   const raiseThreshold = Math.min(40, wallet.alertThresholdLtv + 5);
+  const canLowerThreshold = wallet.alertThresholdLtv > 10;
+  const lowerThreshold = Math.max(10, wallet.alertThresholdLtv - 5);
 
   // Static interest estimates (no live accrual)
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
@@ -83,6 +85,16 @@ export function Dashboard({
                 >
                   💰 {d.repay}
                 </Button>
+                {canLowerThreshold && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-green-400 text-green-800 dark:text-green-200 text-xs h-8"
+                    onClick={() => onUpdateWallet({ alertThresholdLtv: lowerThreshold })}
+                  >
+                    🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
+                  </Button>
+                )}
                 {canRaiseThreshold && (
                   <Button
                     size="sm"
