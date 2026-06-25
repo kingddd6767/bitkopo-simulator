@@ -3,7 +3,7 @@ import {
   WalletState, formatKes, formatBtc, formatSats, formatLtv,
   satsToKes, calculateLtv, maxBorrowKes, kesToSats, satsToBtc,
   getLtvStatus, generateMpesaRef, generateBtcAddress, generateLightningInvoice,
-  MAX_LOAN_KES, MIN_DRAW_KES, SATS_PER_BTC, DAILY_INTEREST_RATE,
+  MAX_LOAN_KES, MIN_DRAW_KES, SATS_PER_BTC, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES,
 } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 interface CreditActionsProps {
   wallet: WalletState;
   btcPriceUsd: number;
+  kesRate?: number;
   lang: Language;
   onDraw: (kesAmount: number) => void;
   onRepay: (kesAmount: number) => void;
@@ -23,7 +24,7 @@ interface CreditActionsProps {
   defaultTab?: string;
 }
 
-export function CreditActions({ wallet, btcPriceUsd, lang, onDraw, onRepay, onWithdraw, defaultTab }: CreditActionsProps) {
+export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onWithdraw, defaultTab }: CreditActionsProps) {
   const t = translations[lang];
   const c = t.credit;
 
@@ -39,14 +40,14 @@ export function CreditActions({ wallet, btcPriceUsd, lang, onDraw, onRepay, onWi
   const [withdrawReceipt, setWithdrawReceipt] = useState<{ sats: string } | null>(null);
 
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
-  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd);
-  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan);
+  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
+  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan, kesRate);
   const ltvStatus = getLtvStatus(ltv);
-  const collateralKes = satsToKes(wallet.btcSats, btcPriceUsd);
+  const collateralKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
 
   // Draw
   const drawKes = parseFloat(drawAmount) || 0;
-  const newLtvAfterDraw = calculateLtv(totalLoan + drawKes, wallet.btcSats, btcPriceUsd);
+  const newLtvAfterDraw = calculateLtv(totalLoan + drawKes, wallet.btcSats, btcPriceUsd, kesRate);
 
   function handleDraw() {
     setDrawError('');
@@ -62,7 +63,7 @@ export function CreditActions({ wallet, btcPriceUsd, lang, onDraw, onRepay, onWi
 
   // Repay
   const repayKes = parseFloat(repayAmount) || 0;
-  const newLtvAfterRepay = calculateLtv(Math.max(0, totalLoan - repayKes), wallet.btcSats, btcPriceUsd);
+  const newLtvAfterRepay = calculateLtv(Math.max(0, totalLoan - repayKes), wallet.btcSats, btcPriceUsd, kesRate);
 
   function handleRepay() {
     setRepayError('');
@@ -79,7 +80,7 @@ export function CreditActions({ wallet, btcPriceUsd, lang, onDraw, onRepay, onWi
   const withdrawSats = Math.floor((parseFloat(withdrawBtc) || 0) * SATS_PER_BTC);
   const btcAfterWithdraw = wallet.btcSats - withdrawSats;
   const newLtvAfterWithdraw = btcAfterWithdraw > 0
-    ? calculateLtv(totalLoan, btcAfterWithdraw, btcPriceUsd)
+    ? calculateLtv(totalLoan, btcAfterWithdraw, btcPriceUsd, kesRate)
     : totalLoan > 0 ? 999 : 0;
 
   function handleWithdraw() {

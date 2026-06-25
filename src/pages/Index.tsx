@@ -32,7 +32,9 @@ export default function Index() {
   const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
 
-  const { data: liveBtcPrice = MOCK_BTC_PRICE_USD, isSuccess: isPriceLive } = useBtcPrice();
+  const { data: priceData, isSuccess: isPriceLive } = useBtcPrice();
+  const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
+  const kesRate = priceData?.kesRate ?? 130;
   const btcPriceUsd = overridePrice ?? liveBtcPrice;
 
   const lang: Language = wallet.language;
@@ -147,8 +149,10 @@ export default function Index() {
           <Dashboard
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
-            isPriceLive={isPriceLive && overridePrice === null}
+            kesRate={kesRate}
+            isPriceLive={isPriceLive && overridePrice === null && priceData?.source === 'utxoracle'}
             isOverridePrice={overridePrice !== null}
+            priceSource={priceData?.source ?? 'mock'}
             lang={lang}
             onDraw={navigateToCreditDraw}
             onRepay={navigateToCreditRepay}
@@ -162,6 +166,7 @@ export default function Index() {
           <BuyBitcoin
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
+            kesRate={kesRate}
             lang={lang}
             onBuy={handleBuy}
             onSimDeposit={handleSimDeposit}
@@ -172,6 +177,7 @@ export default function Index() {
           <CreditActions
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
+            kesRate={kesRate}
             lang={lang}
             onDraw={handleDraw}
             onRepay={handleRepay}
@@ -184,6 +190,7 @@ export default function Index() {
           <Simulator
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
+            kesRate={kesRate}
             lang={lang}
           />
         )}
@@ -199,6 +206,7 @@ export default function Index() {
             onUpdate={updates => updateWallet(updates)}
             onReset={handleReset}
             liveBtcPrice={liveBtcPrice}
+            kesRate={kesRate}
             overridePrice={overridePrice}
             onOverridePrice={setOverridePrice}
           />

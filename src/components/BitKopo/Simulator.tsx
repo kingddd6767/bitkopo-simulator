@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WalletState, satsToKes, calculateLtv, formatLtv, formatKes, getLtvStatus, USD_TO_KES } from '@/lib/walletState';
+import { WalletState, satsToKes, calculateLtv, formatLtv, formatKes, getLtvStatus, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -8,20 +8,21 @@ import { cn } from '@/lib/utils';
 interface SimulatorProps {
   wallet: WalletState;
   btcPriceUsd: number;
+  kesRate?: number;
   lang: Language;
 }
 
-export function Simulator({ wallet, btcPriceUsd, lang }: SimulatorProps) {
+export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang }: SimulatorProps) {
   const t = translations[lang];
   const s = t.simulator;
   const [dropPct, setDropPct] = useState(0);
 
   const simulatedPrice = btcPriceUsd * (1 - dropPct / 100);
-  const simulatedKesPrice = simulatedPrice * USD_TO_KES;
+  const simulatedKesPrice = simulatedPrice * kesRate;
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
-  const simulatedLtv = calculateLtv(totalLoan, wallet.btcSats, simulatedPrice);
+  const simulatedLtv = calculateLtv(totalLoan, wallet.btcSats, simulatedPrice, kesRate);
   const ltvStatus = getLtvStatus(simulatedLtv);
-  const simulatedBtcValueKes = satsToKes(wallet.btcSats, simulatedPrice);
+  const simulatedBtcValueKes = satsToKes(wallet.btcSats, simulatedPrice, kesRate);
 
   // Liquidation thresholds for comparison
   const binanceLtv = 0.83;
@@ -29,7 +30,7 @@ export function Simulator({ wallet, btcPriceUsd, lang }: SimulatorProps) {
   // At what price drop would Binance / Firefish liquidate?
   function liquidationDropPct(liqLtv: number): number | null {
     if (totalLoan <= 0 || wallet.btcSats === 0) return null;
-    const collateralKes = satsToKes(wallet.btcSats, btcPriceUsd);
+    const collateralKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
     const liqPrice = totalLoan / (liqLtv * wallet.btcSats / 1e8);
     const dropNeeded = (1 - liqPrice / btcPriceUsd) * 100;
     if (dropNeeded < 0) return null; // already liquidated
@@ -39,7 +40,7 @@ export function Simulator({ wallet, btcPriceUsd, lang }: SimulatorProps) {
   const binanceDrop = liquidationDropPct(binanceLtv);
   const firefishDrop = liquidationDropPct(firefishLtv);
 
-  const currentLtv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd);
+  const currentLtv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
 
   return (
     <div className="space-y-4 pb-6">
@@ -112,7 +113,7 @@ export function Simulator({ wallet, btcPriceUsd, lang }: SimulatorProps) {
             <div className="text-lg font-black text-gray-900 dark:text-white">
               ${btcPriceUsd.toLocaleString()}
             </div>
-            <div className="text-xs text-gray-400">KSh {Math.round(btcPriceUsd * USD_TO_KES).toLocaleString()}</div>
+            <div className="text-xs text-gray-400">KSh {Math.round(btcPriceUsd * kesRate).toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card className={cn('rounded-2xl', dropPct > 0 ? 'bg-red-50 dark:bg-red-950' : '')}>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WalletState, formatKes, formatBtc, formatSats, kesToSats, btcToSats, generateBtcAddress, generateLightningInvoice, generateMpesaRef, USD_TO_KES } from '@/lib/walletState';
+import { WalletState, formatKes, formatBtc, formatSats, kesToSats, btcToSats, generateBtcAddress, generateLightningInvoice, generateMpesaRef, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 interface BuyBitcoinProps {
   wallet: WalletState;
   btcPriceUsd: number;
+  kesRate?: number;
   lang: Language;
   onBuy: (kesAmount: number, satsAmount: number) => void;
   onSimDeposit: (sats: number) => void;
@@ -18,7 +19,7 @@ interface BuyBitcoinProps {
 
 type Mode = 'mpesa' | 'onchain' | 'lightning';
 
-export function BuyBitcoin({ wallet, btcPriceUsd, lang, onBuy, onSimDeposit }: BuyBitcoinProps) {
+export function BuyBitcoin({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onBuy, onSimDeposit }: BuyBitcoinProps) {
   const t = translations[lang];
   const b = t.buy;
 
@@ -28,10 +29,10 @@ export function BuyBitcoin({ wallet, btcPriceUsd, lang, onBuy, onSimDeposit }: B
   const [receipt, setReceipt] = useState<{ ref: string; kes: string; btc: string; sats: string } | null>(null);
 
   const amount = parseFloat(kesAmount) || 0;
-  const satsOut = kesToSats(amount, btcPriceUsd);
+  const satsOut = kesToSats(amount, btcPriceUsd, kesRate);
   const btcOut = formatBtc(satsOut);
   const satsOutFmt = formatSats(satsOut);
-  const btcPriceKes = Math.round(btcPriceUsd * USD_TO_KES);
+  const btcPriceKes = Math.round(btcPriceUsd * kesRate);
 
   const fakeAddress = generateBtcAddress();
   const fakeLnInvoice = generateLightningInvoice();

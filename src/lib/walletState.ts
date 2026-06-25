@@ -65,7 +65,7 @@ export const DAILY_INTEREST_RATE = ANNUAL_INTEREST_RATE / 365;
 export const MAX_LTV = 0.80;
 export const MAX_LOAN_KES = 100_000;
 export const MIN_DRAW_KES = 1;
-export const USD_TO_KES = 130;
+export const DEFAULT_USD_TO_KES = 130; // fallback only — live rate from open.er-api.com
 export const SATS_PER_BTC = 100_000_000;
 
 // Demo time acceleration: 1 second = 1 day
@@ -80,29 +80,29 @@ export function btcToSats(btc: number): number {
   return Math.round(btc * SATS_PER_BTC);
 }
 
-export function btcPriceKes(btcPriceUsd: number): number {
-  return btcPriceUsd * USD_TO_KES;
+export function btcPriceKes(btcPriceUsd: number, kesRate = DEFAULT_USD_TO_KES): number {
+  return btcPriceUsd * kesRate;
 }
 
-export function satsToKes(sats: number, btcPriceUsd: number): number {
-  return (sats / SATS_PER_BTC) * btcPriceUsd * USD_TO_KES;
+export function satsToKes(sats: number, btcPriceUsd: number, kesRate = DEFAULT_USD_TO_KES): number {
+  return (sats / SATS_PER_BTC) * btcPriceUsd * kesRate;
 }
 
-export function kesToSats(kes: number, btcPriceUsd: number): number {
-  const btcPriceKesVal = btcPriceUsd * USD_TO_KES;
+export function kesToSats(kes: number, btcPriceUsd: number, kesRate = DEFAULT_USD_TO_KES): number {
+  const btcPriceKesVal = btcPriceUsd * kesRate;
   return Math.floor((kes / btcPriceKesVal) * SATS_PER_BTC);
 }
 
 // LTV calculation
-export function calculateLtv(loanKes: number, btcSats: number, btcPriceUsd: number): number {
-  const collateralKes = satsToKes(btcSats, btcPriceUsd);
+export function calculateLtv(loanKes: number, btcSats: number, btcPriceUsd: number, kesRate = DEFAULT_USD_TO_KES): number {
+  const collateralKes = satsToKes(btcSats, btcPriceUsd, kesRate);
   if (collateralKes === 0) return 0;
   return loanKes / collateralKes;
 }
 
 // Max borrowable at current LTV
-export function maxBorrowKes(btcSats: number, btcPriceUsd: number, currentLoanKes: number): number {
-  const collateralKes = satsToKes(btcSats, btcPriceUsd);
+export function maxBorrowKes(btcSats: number, btcPriceUsd: number, currentLoanKes: number, kesRate = DEFAULT_USD_TO_KES): number {
+  const collateralKes = satsToKes(btcSats, btcPriceUsd, kesRate);
   const maxLoan = Math.min(collateralKes * MAX_LTV, MAX_LOAN_KES);
   const available = Math.max(0, maxLoan - currentLoanKes);
   return Math.floor(available);

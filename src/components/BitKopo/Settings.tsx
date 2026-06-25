@@ -14,11 +14,12 @@ interface SettingsProps {
   onUpdate: (updates: Partial<WalletState>) => void;
   onReset: () => void;
   liveBtcPrice: number;
+  kesRate?: number;
   overridePrice: number | null;
   onOverridePrice: (price: number | null) => void;
 }
 
-export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, overridePrice, onOverridePrice }: SettingsProps) {
+export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, overridePrice, onOverridePrice }: SettingsProps) {
   const t = translations[lang];
   const s = t.settings;
 
@@ -135,9 +136,15 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, overri
 
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-500">
-              {lang === 'en' ? 'Live price' : 'Bei halisi'}:
+              {lang === 'en' ? 'Live BTC price' : 'Bei halisi ya BTC'}:
             </span>
             <span className="text-sm font-bold">${liveBtcPrice.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-gray-500">
+              {lang === 'en' ? 'Live KES rate (open.er-api.com)' : 'Kiwango cha KES (open.er-api.com)'}:
+            </span>
+            <span className="text-sm font-bold">1 USD = {kesRate.toFixed(2)} KES</span>
           </div>
 
           <Slider

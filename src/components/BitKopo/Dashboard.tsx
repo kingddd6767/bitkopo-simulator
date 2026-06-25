@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
-import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, DAILY_INTEREST_RATE } from '@/lib/walletState';
+import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { LtvMeter } from './LtvMeter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { USD_TO_KES } from '@/lib/walletState';
 
 interface DashboardProps {
   wallet: WalletState;
   btcPriceUsd: number;
+  kesRate?: number;
   isPriceLive: boolean;
   isOverridePrice?: boolean;
+  priceSource?: 'utxoracle' | 'cached' | 'mock';
   lang: Language;
   onDraw: () => void;
   onRepay: () => void;
@@ -24,8 +25,10 @@ interface DashboardProps {
 export function Dashboard({
   wallet,
   btcPriceUsd,
+  kesRate = DEFAULT_USD_TO_KES,
   isPriceLive,
   isOverridePrice,
+  priceSource = 'mock',
   lang,
   onDraw,
   onRepay,
@@ -36,12 +39,12 @@ export function Dashboard({
   const t = translations[lang];
   const d = t.dashboard;
 
-  const btcValueKes = satsToKes(wallet.btcSats, btcPriceUsd);
+  const btcValueKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
-  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd);
-  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan);
+  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
+  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan, kesRate);
   const ltvStatus = getLtvStatus(ltv);
-  const btcPriceKes = btcPriceUsd * USD_TO_KES;
+  const btcPriceKes = btcPriceUsd * kesRate;
 
   // Low LTV alert — BTC price went up, good time to repay
   const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
@@ -172,12 +175,22 @@ export function Dashboard({
               <span className="w-2 h-2 rounded-full bg-purple-500" />
               <span className="text-[10px] text-purple-600 font-semibold">SIM</span>
             </>
-          ) : isPriceLive ? (
+          ) : priceSource === 'utxoracle' ? (
             <>
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] text-green-600">LIVE</span>
+              <span className="text-[10px] text-green-600 font-semibold">ON-CHAIN</span>
             </>
-          ) : null}
+          ) : priceSource === 'cached' ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-yellow-400" />
+              <span className="text-[10px] text-yellow-600 font-semibold">CACHED</span>
+            </>
+          ) : (
+            <>
+              <span className="w-2 h-2 rounded-full bg-gray-400" />
+              <span className="text-[10px] text-gray-500">MOCK</span>
+            </>
+          )}
         </span>
       </div>
 
