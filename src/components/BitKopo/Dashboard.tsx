@@ -60,6 +60,16 @@ export function Dashboard({
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
   const monthlyInterestKes = dailyInterestKes * 30;
 
+  // High LTV info banner — dismissed until LTV drops back below 80% then rises again
+  const [highLtvDismissedAt, setHighLtvDismissedAt] = useState<number | null>(null);
+  // Reset dismiss if LTV drops below 80% (so it reappears next time it crosses 80%)
+  React.useEffect(() => {
+    if (!showHighLtvInfo && highLtvDismissedAt !== null) {
+      setHighLtvDismissedAt(null);
+    }
+  }, [showHighLtvInfo, highLtvDismissedAt]);
+  const showHighLtvBanner = showHighLtvInfo && highLtvDismissedAt === null;
+
   return (
     <div className="space-y-4 pb-6">
 
@@ -114,7 +124,7 @@ export function Dashboard({
       )}
 
       {/* 🔵 High LTV info — educational banner, not a crisis */}
-      {showHighLtvInfo && (
+      {showHighLtvBanner && (
         <div className="bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-700 rounded-2xl p-4">
           <div className="flex items-start gap-3">
             <span className="text-2xl">ℹ️</span>
@@ -133,6 +143,13 @@ export function Dashboard({
                 💰 {lang === 'en' ? 'Repay when ready' : 'Lipa utakapokuwa tayari'}
               </Button>
             </div>
+            <button
+              onClick={() => setHighLtvDismissedAt(Date.now())}
+              className="text-blue-400 hover:text-blue-600 dark:hover:text-blue-200 text-lg leading-none flex-shrink-0 mt-0.5"
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
           </div>
         </div>
       )}
