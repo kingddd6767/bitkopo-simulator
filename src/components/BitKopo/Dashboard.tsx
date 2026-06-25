@@ -48,8 +48,6 @@ export function Dashboard({
   // High LTV info — educational, not a crisis
   const showHighLtvInfo = totalLoan > 0 && ltvStatus === 'danger';
 
-  const canRaiseThreshold = wallet.alertThresholdLtv < 40;
-  const raiseThreshold = Math.min(40, wallet.alertThresholdLtv + 5);
   const canLowerThreshold = wallet.alertThresholdLtv > 10;
   const lowerThreshold = Math.max(10, wallet.alertThresholdLtv - 5);
 
@@ -95,16 +93,7 @@ export function Dashboard({
                     🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
                   </Button>
                 )}
-                {canRaiseThreshold && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-green-400 text-green-800 dark:text-green-200 text-xs h-8"
-                    onClick={() => onUpdateWallet({ alertThresholdLtv: raiseThreshold })}
-                  >
-                    🔔 {lang === 'en' ? `Raise alert to ${raiseThreshold}%` : `Ongeza hadi ${raiseThreshold}%`}
-                  </Button>
-                )}
+
                 <Button
                   size="sm"
                   variant="outline"
