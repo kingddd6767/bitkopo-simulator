@@ -17,6 +17,7 @@ interface DashboardProps {
   onRepay: () => void;
   onWithdraw: () => void;
   onBuy: () => void;
+  onUpdateWallet: (updates: Partial<WalletState>) => void;
 }
 
 export function Dashboard({
@@ -28,6 +29,7 @@ export function Dashboard({
   onRepay,
   onWithdraw,
   onBuy,
+  onUpdateWallet,
 }: DashboardProps) {
   const t = translations[lang];
   const d = t.dashboard;
@@ -50,12 +52,14 @@ export function Dashboard({
   // Static interest estimates (no live accrual)
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
   const monthlyInterestKes = dailyInterestKes * 30;
-  const [alertDismissed, setAlertDismissed] = useState(false);
+
+  const canLowerThreshold = wallet.alertThresholdLtv > 10;
+  const lowerThreshold = Math.max(10, wallet.alertThresholdLtv - 5);
 
   return (
     <div className="space-y-4 pb-6">
       {/* Alert banner */}
-      {showAlert && !alertDismissed && (
+      {showAlert && (
         <div className="bg-orange-50 dark:bg-orange-950 border border-orange-300 dark:border-orange-700 rounded-2xl p-4">
           <div className="flex items-start gap-3">
             <span className="text-2xl">⚠️</span>
@@ -68,22 +72,35 @@ export function Dashboard({
                   {d.repayToTarget(formatKes(repayToTarget), wallet.alertThresholdLtv)}
                 </p>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-2 border-orange-400 text-orange-800 dark:text-orange-200 text-xs"
-                onClick={onRepay}
-              >
-                {d.repay}
-              </Button>
+              {/* Actions row */}
+              <div className="flex flex-wrap gap-2 mt-3">
+                <Button
+                  size="sm"
+                  className="bg-orange-500 hover:bg-orange-400 text-white text-xs h-8"
+                  onClick={onRepay}
+                >
+                  💰 {d.repay}
+                </Button>
+                {canLowerThreshold && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-orange-400 text-orange-800 dark:text-orange-200 text-xs h-8"
+                    onClick={() => onUpdateWallet({ alertThresholdLtv: lowerThreshold })}
+                  >
+                    🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-orange-300 text-orange-600 dark:text-orange-400 text-xs h-8"
+                  onClick={() => onUpdateWallet({ alertEnabled: false })}
+                >
+                  🔕 {lang === 'en' ? 'Disable alerts' : 'Zima arifa'}
+                </Button>
+              </div>
             </div>
-            <button
-              onClick={() => setAlertDismissed(true)}
-              className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 text-lg leading-none flex-shrink-0 mt-0.5"
-              aria-label="Dismiss alert"
-            >
-              ✕
-            </button>
           </div>
         </div>
       )}

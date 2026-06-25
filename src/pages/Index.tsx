@@ -151,6 +151,7 @@ export default function Index() {
             onRepay={navigateToCreditRepay}
             onWithdraw={navigateToCreditWithdraw}
             onBuy={() => setActiveTab('buy')}
+            onUpdateWallet={updates => updateWallet(updates)}
           />
         )}
 
