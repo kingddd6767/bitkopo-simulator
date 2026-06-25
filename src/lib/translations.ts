@@ -145,11 +145,11 @@ export const translations = {
       platforms: [
         {
           name: 'Binance Flexible Loans',
-          min: '~$10–100',
+          min: '~$1',
           maxLtv: '83% LTV',
           custodial: 'Custodial',
           payout: 'USDT → P2P to KES',
-          pros: 'Very low minimum, available in Kenya, instant approval',
+          pros: '$1 minimum, available in Kenya, instant approval',
           cons: 'Binance holds your BTC and liquidates automatically. Convert USDT via P2P.',
           advice: 'Only if you keep LTV under 25%.',
           url: 'https://www.binance.com',
@@ -350,11 +350,11 @@ export const translations = {
       platforms: [
         {
           name: 'Binance Flexible Loans',
-          min: '~$10–100',
+          min: '~$1',
           maxLtv: '83% LTV',
           custodial: 'Custodial',
           payout: 'USDT → P2P hadi KES',
-          pros: 'Kiwango cha chini sana, inapatikana Kenya, idhini ya papo hapo',
+          pros: 'Kiwango cha chini cha $1, inapatikana Kenya, idhini ya papo hapo',
           cons: 'Binance inashikilia BTC yako na inauza kiotomatiki. Badilisha USDT kupitia P2P.',
           advice: 'Tu kama ukiweka LTV chini ya 25%.',
           url: 'https://www.binance.com',
