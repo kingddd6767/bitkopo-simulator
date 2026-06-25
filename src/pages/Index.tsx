@@ -1,25 +1,250 @@
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSeoMeta } from '@unhead/react';
+import { useBtcPrice } from '@/hooks/useBtcPrice';
+import {
+  WalletState,
+  loadWalletState,
+  saveWalletState,
+  resetWalletState,
+  accrueInterest,
+  kesToSats,
+  btcToSats,
+} from '@/lib/walletState';
+import { Language } from '@/lib/translations';
+import { Onboarding } from '@/components/BitaKopi/Onboarding';
+import { Dashboard } from '@/components/BitaKopi/Dashboard';
+import { BuyBitcoin } from '@/components/BitaKopi/BuyBitcoin';
+import { CreditActions } from '@/components/BitaKopi/CreditActions';
+import { Simulator } from '@/components/BitaKopi/Simulator';
+import { Education } from '@/components/BitaKopi/Education';
+import { Settings } from '@/components/BitaKopi/Settings';
+import { cn } from '@/lib/utils';
 
-// FIXME: Update this page (the content is just a fallback if you fail to update the page)
+type Tab = 'dashboard' | 'buy' | 'credit' | 'simulator' | 'education' | 'settings';
 
-const Index = () => {
+const MOCK_BTC_PRICE_USD = 108000;
+
+export default function Index() {
   useSeoMeta({
-    title: 'Welcome to Your Blank App',
-    description: 'A modern Nostr client application built with React, TailwindCSS, and Nostrify.',
+    title: 'BitaKopi — Bitcoin Savings & Credit for Kenya',
+    description: 'Borrow against your Bitcoin without selling. No liquidation, ever. The safest Bitcoin-backed credit for Kenya.',
   });
 
+  const [wallet, setWallet] = useState<WalletState>(() => loadWalletState());
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
+
+  const { data: btcPriceUsd = MOCK_BTC_PRICE_USD, isSuccess: isPriceLive } = useBtcPrice();
+
+  const lang: Language = wallet.language;
+
+  // Persist wallet state
+  const updateWallet = useCallback((updates: Partial<WalletState> | ((prev: WalletState) => WalletState)) => {
+    setWallet(prev => {
+      const next = typeof updates === 'function' ? updates(prev) : { ...prev, ...updates };
+      saveWalletState(next);
+      return next;
+    });
+  }, []);
+
+  // Interest accrual tick
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setWallet(prev => {
+        if (prev.loanBalanceKes <= 0 && prev.interestAccruedKes <= 0) return prev;
+        const next = accrueInterest(prev);
+        saveWalletState(next);
+        return next;
+      });
+    }, 500); // tick every 0.5 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  // Handlers
+  function handleBuy(kesAmount: number, satsAmount: number) {
+    updateWallet(prev => ({
+      ...prev,
+      mpesaBalance: prev.mpesaBalance - kesAmount,
+      btcSats: prev.btcSats + satsAmount,
+    }));
+  }
+
+  function handleSimDeposit(sats: number) {
+    updateWallet(prev => ({ ...prev, btcSats: prev.btcSats + sats }));
+  }
+
+  function handleDraw(kesAmount: number) {
+    updateWallet(prev => ({
+      ...prev,
+      loanBalanceKes: prev.loanBalanceKes + kesAmount,
+      mpesaBalance: prev.mpesaBalance + kesAmount,
+      lastInterestUpdate: Date.now(),
+    }));
+  }
+
+  function handleRepay(kesAmount: number) {
+    updateWallet(prev => {
+      const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
+      const actualRepay = Math.min(kesAmount, totalLoan);
+      // Apply repayment: first to interest, then principal
+      let interestLeft = prev.interestAccruedKes;
+      let principalLeft = prev.loanBalanceKes;
+      let remaining = actualRepay;
+
+      if (remaining >= interestLeft) {
+        remaining -= interestLeft;
+        interestLeft = 0;
+      } else {
+        interestLeft -= remaining;
+        remaining = 0;
+      }
+      principalLeft = Math.max(0, principalLeft - remaining);
+
+      return {
+        ...prev,
+        mpesaBalance: prev.mpesaBalance - actualRepay,
+        loanBalanceKes: principalLeft,
+        interestAccruedKes: interestLeft,
+        lastInterestUpdate: Date.now(),
+      };
+    });
+  }
+
+  function handleWithdraw(sats: number, _destination: string) {
+    updateWallet(prev => ({ ...prev, btcSats: prev.btcSats - sats }));
+  }
+
+  function handleReset() {
+    const fresh = resetWalletState();
+    setWallet(fresh);
+    setActiveTab('dashboard');
+  }
+
+  function handleCompleteOnboarding() {
+    updateWallet({ onboardingComplete: true });
+  }
+
+  function navigateToCreditDraw() {
+    setCreditDefaultTab('draw');
+    setActiveTab('credit');
+  }
+  function navigateToCreditRepay() {
+    setCreditDefaultTab('repay');
+    setActiveTab('credit');
+  }
+  function navigateToCreditWithdraw() {
+    setCreditDefaultTab('withdraw');
+    setActiveTab('credit');
+  }
+
+  // Show onboarding
+  if (!wallet.onboardingComplete) {
+    return <Onboarding lang={lang} onComplete={handleCompleteOnboarding} />;
+  }
+
+  const navItems: { id: Tab; emoji: string; labelEn: string; labelSw: string }[] = [
+    { id: 'dashboard', emoji: '🏠', labelEn: 'Home', labelSw: 'Nyumbani' },
+    { id: 'buy', emoji: '₿', labelEn: 'Buy', labelSw: 'Nunua' },
+    { id: 'credit', emoji: '💸', labelEn: 'Credit', labelSw: 'Mkopo' },
+    { id: 'simulator', emoji: '📉', labelEn: 'Sim', labelSw: 'Igiza' },
+    { id: 'education', emoji: '📚', labelEn: 'Learn', labelSw: 'Jifunza' },
+    { id: 'settings', emoji: '⚙️', labelEn: 'Settings', labelSw: 'Mipangilio' },
+  ];
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4 text-gray-900 dark:text-gray-100">
-          Welcome to Your Blank App
-        </h1>
-        <p className="text-xl text-gray-600 dark:text-gray-400">
-          Start building your amazing project here!
-        </p>
-      </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col max-w-lg mx-auto">
+      {/* Main content */}
+      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-24">
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            wallet={wallet}
+            btcPriceUsd={btcPriceUsd}
+            isPriceLive={isPriceLive}
+            lang={lang}
+            onDraw={navigateToCreditDraw}
+            onRepay={navigateToCreditRepay}
+            onWithdraw={navigateToCreditWithdraw}
+            onBuy={() => setActiveTab('buy')}
+          />
+        )}
+
+        {activeTab === 'buy' && (
+          <BuyBitcoin
+            wallet={wallet}
+            btcPriceUsd={btcPriceUsd}
+            lang={lang}
+            onBuy={handleBuy}
+            onSimDeposit={handleSimDeposit}
+          />
+        )}
+
+        {activeTab === 'credit' && (
+          <CreditActions
+            wallet={wallet}
+            btcPriceUsd={btcPriceUsd}
+            lang={lang}
+            onDraw={handleDraw}
+            onRepay={handleRepay}
+            onWithdraw={handleWithdraw}
+            defaultTab={creditDefaultTab}
+          />
+        )}
+
+        {activeTab === 'simulator' && (
+          <Simulator
+            wallet={wallet}
+            btcPriceUsd={btcPriceUsd}
+            lang={lang}
+          />
+        )}
+
+        {activeTab === 'education' && (
+          <Education lang={lang} />
+        )}
+
+        {activeTab === 'settings' && (
+          <Settings
+            wallet={wallet}
+            lang={lang}
+            onUpdate={updates => updateWallet(updates)}
+            onReset={handleReset}
+          />
+        )}
+      </main>
+
+      {/* Bottom nav */}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 z-50 shadow-xl">
+        <div className="flex">
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              onClick={() => {
+                if (item.id !== 'credit') setCreditDefaultTab(undefined);
+                setActiveTab(item.id);
+              }}
+              className={cn(
+                'flex-1 flex flex-col items-center justify-center py-2 px-1 transition-all',
+                activeTab === item.id
+                  ? 'text-orange-500'
+                  : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+              )}
+            >
+              <span className={cn(
+                'text-xl transition-transform',
+                activeTab === item.id ? 'scale-110' : ''
+              )}>
+                {item.emoji}
+              </span>
+              <span className="text-[10px] font-semibold mt-0.5">
+                {lang === 'en' ? item.labelEn : item.labelSw}
+              </span>
+              {activeTab === item.id && (
+                <span className="w-1 h-1 rounded-full bg-orange-500 mt-0.5" />
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
-};
-
-export default Index;
+}

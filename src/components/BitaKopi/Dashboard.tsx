@@ -1,0 +1,274 @@
+import React from 'react';
+import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus } from '@/lib/walletState';
+import { translations, Language } from '@/lib/translations';
+import { LtvMeter } from './LtvMeter';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { USD_TO_KES } from '@/lib/walletState';
+
+interface DashboardProps {
+  wallet: WalletState;
+  btcPriceUsd: number;
+  isPriceLive: boolean;
+  lang: Language;
+  onDraw: () => void;
+  onRepay: () => void;
+  onWithdraw: () => void;
+  onBuy: () => void;
+}
+
+export function Dashboard({
+  wallet,
+  btcPriceUsd,
+  isPriceLive,
+  lang,
+  onDraw,
+  onRepay,
+  onWithdraw,
+  onBuy,
+}: DashboardProps) {
+  const t = translations[lang];
+  const d = t.dashboard;
+
+  const btcValueKes = satsToKes(wallet.btcSats, btcPriceUsd);
+  const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
+  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd);
+  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan);
+  const ltvStatus = getLtvStatus(ltv);
+  const btcPriceKes = btcPriceUsd * USD_TO_KES;
+
+  // Alert threshold check
+  const showAlert = wallet.alertEnabled && totalLoan > 0 && ltv * 100 >= wallet.alertThresholdLtv;
+  // Amount needed to repay to get LTV to target
+  const targetLtv = wallet.alertThresholdLtv / 100;
+  const collateral = btcValueKes;
+  const targetLoan = collateral * targetLtv;
+  const repayToTarget = Math.max(0, totalLoan - targetLoan);
+
+  return (
+    <div className="space-y-4 pb-6">
+      {/* Alert banner */}
+      {showAlert && (
+        <div className="bg-orange-50 dark:bg-orange-950 border border-orange-300 dark:border-orange-700 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">⚠️</span>
+            <div>
+              <p className="font-bold text-orange-800 dark:text-orange-200 text-sm">
+                {d.alertBanner(wallet.alertThresholdLtv)}
+              </p>
+              {repayToTarget > 0 && (
+                <p className="text-orange-700 dark:text-orange-300 text-xs mt-1">
+                  {d.repayToTarget(formatKes(repayToTarget), wallet.alertThresholdLtv)}
+                </p>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-2 border-orange-400 text-orange-800 dark:text-orange-200 text-xs"
+                onClick={onRepay}
+              >
+                {d.repay}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* No Liquidation badge */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
+            <span className="text-white font-black text-sm">₿</span>
+          </div>
+          <div>
+            <div className="font-black text-lg leading-none text-gray-900 dark:text-white">BitaKopi</div>
+            <div className="text-xs text-gray-500">{t.appTagline}</div>
+          </div>
+        </div>
+        <Badge className="bg-green-600 hover:bg-green-600 text-white text-xs py-1">
+          🔒 {t.noLiquidation}
+        </Badge>
+      </div>
+
+      {/* BTC Price chip */}
+      <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-xl px-3 py-2">
+        <span className="text-orange-500 font-bold text-sm">₿</span>
+        <span className="text-xs text-gray-600 dark:text-gray-400">
+          {isPriceLive ? t.common.livePrice : t.common.mockPrice}:
+        </span>
+        <span className="font-bold text-gray-900 dark:text-white text-sm">
+          ${btcPriceUsd.toLocaleString()} / KSh {Math.round(btcPriceKes).toLocaleString()}
+        </span>
+        {isPriceLive && (
+          <span className="ml-auto flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="text-[10px] text-green-600">LIVE</span>
+          </span>
+        )}
+      </div>
+
+      {/* M-Pesa Balance */}
+      <Card className="bg-green-600 border-0 text-white rounded-2xl">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-green-100 text-xs font-medium">{d.mpesaBalance}</div>
+              <div className="text-3xl font-black mt-0.5">KSh {formatKes(wallet.mpesaBalance)}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-4xl">📱</div>
+              <div className="text-[10px] text-green-200 mt-1">M-PESA</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* BTC Held */}
+      <Card className="bg-orange-500 border-0 text-white rounded-2xl">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-orange-100 text-xs font-medium">{d.btcHeld}</div>
+              <div className="text-2xl font-black mt-0.5">
+                {formatBtc(wallet.btcSats)} {t.common.btc}
+              </div>
+              <div className="text-orange-100 text-sm font-medium">
+                {formatSats(wallet.btcSats)} {t.common.sats}
+              </div>
+              <div className="text-white/80 text-xs mt-0.5">
+                ≈ KSh {formatKes(btcValueKes)}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-4xl">₿</div>
+              {wallet.btcSats === 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 border-white text-white hover:bg-white/20 text-xs"
+                  onClick={onBuy}
+                >
+                  {t.nav.buy}
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* LTV Meter */}
+      {wallet.btcSats > 0 && (
+        <Card className="rounded-2xl">
+          <CardContent className="p-4">
+            <LtvMeter ltv={ltv} lang={lang} />
+            {ltvStatus === 'danger' && (
+              <div className="mt-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl p-3 text-sm text-red-800 dark:text-red-200">
+                ⚠️ {d.ltvDanger}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Credit Stats Grid */}
+      {wallet.btcSats > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          <Card className="rounded-2xl">
+            <CardContent className="p-4">
+              <div className="text-xs text-gray-500 dark:text-gray-400">{d.creditAvailable}</div>
+              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                KSh {formatKes(creditAvailable)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl">
+            <CardContent className="p-4">
+              <div className="text-xs text-gray-500 dark:text-gray-400">{d.outstandingLoan}</div>
+              <div className="text-xl font-bold text-gray-900 dark:text-white mt-1">
+                KSh {formatKes(wallet.loanBalanceKes)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl">
+            <CardContent className="p-4">
+              <div className="text-xs text-gray-500 dark:text-gray-400">{d.interestAccrued}</div>
+              <div className="text-xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
+                KSh {formatKes(wallet.interestAccruedKes)}
+              </div>
+              <div className="text-[10px] text-gray-400 mt-1">{d.interestClock}</div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl">
+            <CardContent className="p-4">
+              <div className="text-xs text-gray-500 dark:text-gray-400">{d.alertThreshold}</div>
+              <div className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+                {wallet.alertThresholdLtv}% LTV
+              </div>
+              <div className="text-[10px] text-gray-400 mt-1">
+                {wallet.alertEnabled ? '🔔 Active' : '🔕 Off'}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Action buttons */}
+      {wallet.btcSats > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          <Button
+            onClick={onDraw}
+            disabled={ltvStatus === 'danger'}
+            className={cn(
+              'h-14 flex-col rounded-2xl text-sm font-bold',
+              ltvStatus === 'danger'
+                ? 'bg-gray-300 dark:bg-gray-700 text-gray-500'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+            )}
+          >
+            <span className="text-xl">💸</span>
+            {d.drawKes}
+          </Button>
+          <Button
+            onClick={onRepay}
+            disabled={totalLoan <= 0}
+            variant="outline"
+            className="h-14 flex-col rounded-2xl text-sm font-bold border-2"
+          >
+            <span className="text-xl">💰</span>
+            {d.repay}
+          </Button>
+          <Button
+            onClick={onWithdraw}
+            variant="outline"
+            className="h-14 flex-col rounded-2xl text-sm font-bold border-2 border-orange-500 text-orange-600"
+          >
+            <span className="text-xl">⬆️</span>
+            {d.withdrawBtc}
+          </Button>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {wallet.btcSats === 0 && (
+        <Card className="border-dashed rounded-2xl">
+          <CardContent className="py-10 text-center">
+            <div className="text-5xl mb-4">₿</div>
+            <p className="text-gray-500 dark:text-gray-400 mb-4 max-w-xs mx-auto text-sm">
+              {lang === 'en'
+                ? 'You have no Bitcoin yet. Buy some to unlock your credit line.'
+                : 'Bado huna Bitcoin. Nunua kidogo ili kufungua mstari wako wa mkopo.'}
+            </p>
+            <Button
+              onClick={onBuy}
+              className="bg-orange-500 hover:bg-orange-400 text-white rounded-2xl font-bold h-12 px-8"
+            >
+              {lang === 'en' ? '₿ Buy Bitcoin Now' : '₿ Nunua Bitcoin Sasa'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

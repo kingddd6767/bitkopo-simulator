@@ -1,0 +1,223 @@
+// Wallet state types and helpers for BitaKopi demo
+
+export interface WalletState {
+  // Balances
+  mpesaBalance: number;       // KES
+  btcSats: number;            // satoshis (1 BTC = 100,000,000 sats)
+
+  // Loan
+  loanBalanceKes: number;     // outstanding loan in KES
+  interestAccruedKes: number; // interest accrued in KES
+  lastInterestUpdate: number; // unix ms
+
+  // Settings
+  alertThresholdLtv: number;  // 10–40
+  alertEnabled: boolean;
+  language: 'en' | 'sw';
+  darkMode: boolean;
+
+  // Onboarding
+  onboardingComplete: boolean;
+
+  // Demo
+  demoStartTime: number;
+}
+
+export const INITIAL_STATE: WalletState = {
+  mpesaBalance: 10000,
+  btcSats: 0,
+  loanBalanceKes: 0,
+  interestAccruedKes: 0,
+  lastInterestUpdate: Date.now(),
+  alertThresholdLtv: 25,
+  alertEnabled: true,
+  language: 'en',
+  darkMode: false,
+  onboardingComplete: false,
+  demoStartTime: Date.now(),
+};
+
+export const STORAGE_KEY = 'bitakopi_wallet_v1';
+
+export function loadWalletState(): WalletState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...INITIAL_STATE, demoStartTime: Date.now(), lastInterestUpdate: Date.now() };
+    return { ...INITIAL_STATE, ...JSON.parse(raw) };
+  } catch {
+    return { ...INITIAL_STATE, demoStartTime: Date.now(), lastInterestUpdate: Date.now() };
+  }
+}
+
+export function saveWalletState(state: WalletState): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function resetWalletState(): WalletState {
+  const fresh = { ...INITIAL_STATE, demoStartTime: Date.now(), lastInterestUpdate: Date.now() };
+  saveWalletState(fresh);
+  return fresh;
+}
+
+// Constants
+export const ANNUAL_INTEREST_RATE = 0.15; // 15%
+export const DAILY_INTEREST_RATE = ANNUAL_INTEREST_RATE / 365;
+export const MAX_LTV = 0.80;
+export const MAX_LOAN_KES = 1_000_000;
+export const MIN_DRAW_KES = 1;
+export const USD_TO_KES = 130;
+export const SATS_PER_BTC = 100_000_000;
+
+// Demo time acceleration: 1 second = 1 day
+export const DEMO_TIME_MULTIPLIER = 86400; // 86400 seconds in a day
+
+// BTC helpers
+export function satsToBtc(sats: number): number {
+  return sats / SATS_PER_BTC;
+}
+
+export function btcToSats(btc: number): number {
+  return Math.round(btc * SATS_PER_BTC);
+}
+
+export function btcPriceKes(btcPriceUsd: number): number {
+  return btcPriceUsd * USD_TO_KES;
+}
+
+export function satsToKes(sats: number, btcPriceUsd: number): number {
+  return (sats / SATS_PER_BTC) * btcPriceUsd * USD_TO_KES;
+}
+
+export function kesToSats(kes: number, btcPriceUsd: number): number {
+  const btcPriceKesVal = btcPriceUsd * USD_TO_KES;
+  return Math.floor((kes / btcPriceKesVal) * SATS_PER_BTC);
+}
+
+// LTV calculation
+export function calculateLtv(loanKes: number, btcSats: number, btcPriceUsd: number): number {
+  const collateralKes = satsToKes(btcSats, btcPriceUsd);
+  if (collateralKes === 0) return 0;
+  return loanKes / collateralKes;
+}
+
+// Max borrowable at current LTV
+export function maxBorrowKes(btcSats: number, btcPriceUsd: number, currentLoanKes: number): number {
+  const collateralKes = satsToKes(btcSats, btcPriceUsd);
+  const maxLoan = Math.min(collateralKes * MAX_LTV, MAX_LOAN_KES);
+  const available = Math.max(0, maxLoan - currentLoanKes);
+  return Math.floor(available);
+}
+
+// Interest accrual
+// In demo mode: 1 real second = 1 day of interest
+export function accrueInterest(state: WalletState): WalletState {
+  const now = Date.now();
+  const elapsedMs = now - state.lastInterestUpdate;
+  if (state.loanBalanceKes <= 0 || elapsedMs <= 0) {
+    return { ...state, lastInterestUpdate: now };
+  }
+
+  // Each real millisecond = 1 day in demo
+  const demoElapsedDays = elapsedMs / 1000; // 1 second = 1 day
+  const totalLoan = state.loanBalanceKes + state.interestAccruedKes;
+  const newInterest = totalLoan * DAILY_INTEREST_RATE * demoElapsedDays;
+
+  return {
+    ...state,
+    interestAccruedKes: state.interestAccruedKes + newInterest,
+    lastInterestUpdate: now,
+  };
+}
+
+// Format helpers
+export function formatKes(amount: number): string {
+  return amount.toLocaleString('en-KE', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+}
+
+export function formatBtc(sats: number): string {
+  const btc = satsToBtc(sats);
+  return btc.toFixed(8);
+}
+
+export function formatSats(sats: number): string {
+  return sats.toLocaleString('en-KE', { maximumFractionDigits: 0 });
+}
+
+export function formatLtv(ltv: number): string {
+  return (ltv * 100).toFixed(1) + '%';
+}
+
+export function formatUsd(amount: number): string {
+  return amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+}
+
+// LTV color
+export type LtvStatus = 'none' | 'safe' | 'caution' | 'high' | 'danger';
+
+export function getLtvStatus(ltv: number): LtvStatus {
+  if (ltv === 0) return 'none';
+  if (ltv < 0.50) return 'safe';
+  if (ltv < 0.70) return 'caution';
+  if (ltv < 0.80) return 'high';
+  return 'danger';
+}
+
+export function getLtvColor(status: LtvStatus): string {
+  switch (status) {
+    case 'none': return 'text-green-600';
+    case 'safe': return 'text-green-600';
+    case 'caution': return 'text-yellow-600';
+    case 'high': return 'text-orange-600';
+    case 'danger': return 'text-red-600';
+  }
+}
+
+export function getLtvBgColor(status: LtvStatus): string {
+  switch (status) {
+    case 'none': return 'bg-green-500';
+    case 'safe': return 'bg-green-500';
+    case 'caution': return 'bg-yellow-500';
+    case 'high': return 'bg-orange-500';
+    case 'danger': return 'bg-red-500';
+  }
+}
+
+export function getLtvStatusLabel(status: LtvStatus, t: Record<string, string>): string {
+  switch (status) {
+    case 'none': return t.ltvNone ?? 'No Loan';
+    case 'safe': return t.ltvSafe ?? 'Safe Zone';
+    case 'caution': return t.ltvCaution ?? 'Caution';
+    case 'high': return t.ltvHigh ?? 'High Risk';
+    case 'danger': return t.ltvDanger ?? 'Hard Cap';
+  }
+}
+
+// Generate random M-Pesa reference
+export function generateMpesaRef(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let ref = '';
+  for (let i = 0; i < 10; i++) {
+    ref += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return ref;
+}
+
+// Generate fake BTC address
+export function generateBtcAddress(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let addr = 'bc1q';
+  for (let i = 0; i < 38; i++) {
+    addr += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return addr;
+}
+
+// Generate fake Lightning invoice
+export function generateLightningInvoice(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let inv = 'lnbc';
+  for (let i = 0; i < 60; i++) {
+    inv += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return inv;
+}
