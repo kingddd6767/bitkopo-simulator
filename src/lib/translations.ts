@@ -30,6 +30,7 @@ export const translations = {
       dashboard: 'Dashboard',
       buy: 'Bitcoin',
       credit: 'Credit',
+      history: 'History',
       education: 'Learn',
       settings: 'Settings',
     },
@@ -217,6 +218,21 @@ export const translations = {
       goldenRule: '🥇 Golden Rule: Stay below 50% LTV on any platform. The lower the better. At 10% LTV you are essentially safe from any realistic price crash.',
     },
 
+    // History
+    history: {
+      title: 'Activity',
+      empty: 'No transactions yet. Buy some Bitcoin to get started!',
+      btc_buy: 'Bought Bitcoin',
+      btc_deposit: 'On-Chain Deposit',
+      btc_lightning: 'Lightning Deposit',
+      btc_withdraw: 'Withdrew Bitcoin',
+      credit_draw: 'Drew KES Credit',
+      credit_repay: 'Repaid Loan',
+      credit_repay_btc: 'Repaid with Bitcoin',
+      ref: 'Ref',
+      to: 'To',
+    },
+
     // Settings
     settings: {
       title: 'Settings',
@@ -276,6 +292,7 @@ export const translations = {
       dashboard: 'Dashibodi',
       buy: 'Bitcoin',
       credit: 'Mkopo',
+      history: 'Historia',
       education: 'Jifunza',
       settings: 'Mipangilio',
     },
@@ -453,6 +470,20 @@ export const translations = {
       ],
       finalMessage: 'Bitcoin ni zana bora ya akiba ambayo Wakenya wengi watawahi kuipata. Programu yetu imeundwa ili usiwahi kupoteza Bitcoin yako kwa mkopo. Programu zingine hazipo hivyo. Hidhia kwa uangalifu, kaa LTV ya chini, na usikope zaidi ya unachoweza kulipa.',
       goldenRule: '🥇 Kanuni ya Dhahabu: Kaa chini ya 50% LTV kwenye jukwaa lolote. Chini zaidi, bora zaidi. Kwa 10% LTV uko salama kutoka kwa mgongano wowote wa kweli wa bei.',
+    },
+
+    history: {
+      title: 'Shughuli',
+      empty: 'Hakuna miamala bado. Nunua Bitcoin kuanza!',
+      btc_buy: 'Umenunua Bitcoin',
+      btc_deposit: 'Amana ya On-Chain',
+      btc_lightning: 'Amana ya Lightning',
+      btc_withdraw: 'Umetoa Bitcoin',
+      credit_draw: 'Ulichukua Mkopo wa KES',
+      credit_repay: 'Umelipa Mkopo',
+      credit_repay_btc: 'Umelipa kwa Bitcoin',
+      ref: 'Kumb',
+      to: 'Kwa',
     },
 
     settings: {

@@ -5,6 +5,26 @@ export interface BtcPurchase {
   timestampMs: number;
 }
 
+export type TxType =
+  | 'btc_buy'       // bought BTC with M-Pesa
+  | 'btc_deposit'   // on-chain deposit simulated
+  | 'btc_lightning' // lightning deposit simulated
+  | 'btc_withdraw'  // withdrew BTC to address/invoice
+  | 'credit_draw'   // drew KES credit
+  | 'credit_repay'  // repaid loan with M-Pesa
+  | 'credit_repay_btc'; // repaid loan by burning BTC collateral
+
+export interface Transaction {
+  id: string;
+  type: TxType;
+  timestampMs: number;
+  // amounts — only the relevant ones are set per type
+  kesAmount?: number;  // KES involved (positive = received, negative = spent)
+  satsAmount?: number; // sats involved (positive = received, negative = spent)
+  ref?: string;        // M-Pesa ref or destination address
+  note?: string;       // optional freeform note
+}
+
 export interface WalletState {
   // Balances
   mpesaBalance: number;       // KES
@@ -18,6 +38,7 @@ export interface WalletState {
 
   // History
   btcPurchaseHistory: BtcPurchase[]; // chronological list of BTC buys
+  txHistory: Transaction[];          // full activity log
 
   // Settings
   alertThresholdLtv: number;  // 10–40
@@ -40,6 +61,7 @@ export const INITIAL_STATE: WalletState = {
   lastInterestUpdate: Date.now(),
   loanDrawnAt: null,
   btcPurchaseHistory: [],
+  txHistory: [],
   alertThresholdLtv: 25,
   alertEnabled: true,
   language: 'en',
@@ -48,7 +70,7 @@ export const INITIAL_STATE: WalletState = {
   demoStartTime: Date.now(),
 };
 
-export const STORAGE_KEY = 'bitkopo_wallet_v3';
+export const STORAGE_KEY = 'bitkopo_wallet_v4';
 
 export function loadWalletState(): WalletState {
   try {

@@ -5,6 +5,21 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.2.0] — 2026-07-12
+
+### Added
+- **History tab** — full activity log showing every BTC buy, on-chain/Lightning deposit, BTC withdrawal, credit draw, M-Pesa repayment, and BTC collateral repayment; grouped by date with icons, amounts (+/-), and M-Pesa refs
+- **Transaction log in WalletState** — `txHistory: Transaction[]` records every action with type, timestamp, KES/sats amounts, and refs; persisted to localStorage
+
+### Changed
+- Reorganised **Bitcoin tab** (formerly Buy) — now contains all Bitcoin actions: Buy (M-Pesa/On-Chain/Lightning) + Withdraw; **Credit tab** is now credit-only (Draw + Repay)
+- `localStorage` key bumped to `v4` after wallet shape change (added `txHistory`)
+
+### Fixed
+- Withdraw BTC was orphaned in CreditActions with undefined variable refs; now fully removed and lives only in the Bitcoin tab
+
+---
+
 ## [1.1.0] — 2026-07-12
 
 ### Added

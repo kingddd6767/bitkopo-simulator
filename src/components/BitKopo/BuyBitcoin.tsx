@@ -12,8 +12,8 @@ interface BuyBitcoinProps {
   btcPriceUsd: number;
   kesRate?: number;
   lang: Language;
-  onBuy: (kesAmount: number, satsAmount: number) => void;
-  onSimDeposit: (sats: number) => void;
+  onBuy: (kesAmount: number, satsAmount: number, ref?: string) => void;
+  onSimDeposit: (sats: number, type?: 'btc_deposit' | 'btc_lightning') => void;
   onWithdraw: (sats: number, destination: string) => void;
 }
 
@@ -61,19 +61,19 @@ export function BuyBitcoin({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, 
     if (amount > wallet.mpesaBalance) { setError(b.insufficientFunds); return; }
     const ref = generateMpesaRef();
     setReceipt({ ref, kes: formatKes(amount), btc: btcOut, sats: satsOutFmt });
-    onBuy(amount, satsOut);
+    onBuy(amount, satsOut, ref);
     setKesAmount('');
   }
 
   function handleSimDeposit() {
     const sats = btcToSats(0.001);
-    onSimDeposit(sats);
+    onSimDeposit(sats, 'btc_deposit');
     setReceipt({ ref: generateMpesaRef(), kes: '0', btc: formatBtc(sats), sats: formatSats(sats) });
   }
 
   function handleSimLightning() {
     const sats = 100_000;
-    onSimDeposit(sats);
+    onSimDeposit(sats, 'btc_lightning');
     setReceipt({ ref: generateMpesaRef(), kes: '0', btc: formatBtc(sats), sats: formatSats(sats) });
   }
 

@@ -18,8 +18,8 @@ interface CreditActionsProps {
   btcPriceUsd: number;
   kesRate?: number;
   lang: Language;
-  onDraw: (kesAmount: number) => void;
-  onRepay: (kesAmount: number) => void;
+  onDraw: (kesAmount: number, ref?: string) => void;
+  onRepay: (kesAmount: number, ref?: string) => void;
   onRepayWithBtc: (sats: number) => void;
   defaultTab?: string;
 }
@@ -57,7 +57,7 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
     if (totalLoan + drawKes > MAX_LOAN_KES) { setDrawError(c.maxLoan); return; }
     const ref = generateMpesaRef();
     setDrawReceipt({ ref, amount: formatKes(drawKes) });
-    onDraw(drawKes);
+    onDraw(drawKes, ref);
     setDrawAmount('');
   }
 
@@ -72,7 +72,7 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
     if (repayKes > wallet.mpesaBalance) { setRepayError(c.insufficientFunds); return; }
     const ref = generateMpesaRef();
     setRepayReceipt({ ref, amount: formatKes(repayKes) });
-    onRepay(repayKes);
+    onRepay(repayKes, ref);
     setRepayAmount('');
   }
 

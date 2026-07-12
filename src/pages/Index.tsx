@@ -15,10 +15,11 @@ import { BuyBitcoin } from '@/components/BitKopo/BuyBitcoin';
 import { CreditActions } from '@/components/BitKopo/CreditActions';
 import { Simulator } from '@/components/BitKopo/Simulator';
 import { Education } from '@/components/BitKopo/Education';
+import { History } from '@/components/BitKopo/History';
 import { Settings } from '@/components/BitKopo/Settings';
 import { cn } from '@/lib/utils';
 
-type Tab = 'dashboard' | 'buy' | 'credit' | 'simulator' | 'education' | 'settings';
+type Tab = 'dashboard' | 'buy' | 'credit' | 'history' | 'simulator' | 'education' | 'settings';
 
 const MOCK_BTC_PRICE_USD = 108000;
 
@@ -62,40 +63,48 @@ export default function Index() {
 
   // No live interest accrual ticker — interest is shown as static daily/monthly estimates
 
+  function makeTxId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
   // Handlers
-  function handleBuy(kesAmount: number, satsAmount: number) {
+  function handleBuy(kesAmount: number, satsAmount: number, ref?: string) {
+    const tx = { id: makeTxId(), type: 'btc_buy' as const, timestampMs: Date.now(), kesAmount: -kesAmount, satsAmount, ref };
     updateWallet(prev => ({
       ...prev,
       mpesaBalance: prev.mpesaBalance - kesAmount,
       btcSats: prev.btcSats + satsAmount,
       btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats: satsAmount, timestampMs: Date.now() }],
+      txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
-  function handleSimDeposit(sats: number) {
+  function handleSimDeposit(sats: number, type: 'btc_deposit' | 'btc_lightning' = 'btc_deposit') {
+    const tx = { id: makeTxId(), type, timestampMs: Date.now(), satsAmount: sats };
     updateWallet(prev => ({
       ...prev,
       btcSats: prev.btcSats + sats,
       btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats, timestampMs: Date.now() }],
+      txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
-  function handleDraw(kesAmount: number) {
+  function handleDraw(kesAmount: number, ref?: string) {
+    const tx = { id: makeTxId(), type: 'credit_draw' as const, timestampMs: Date.now(), kesAmount, ref };
     updateWallet(prev => ({
       ...prev,
       loanBalanceKes: prev.loanBalanceKes + kesAmount,
       mpesaBalance: prev.mpesaBalance + kesAmount,
       lastInterestUpdate: Date.now(),
-      // Record when the loan was first drawn; don't overwrite if already set
       loanDrawnAt: prev.loanDrawnAt ?? Date.now(),
+      txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
-  function handleRepay(kesAmount: number) {
+  function handleRepay(kesAmount: number, ref?: string) {
     updateWallet(prev => {
       const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
       const actualRepay = Math.min(kesAmount, totalLoan);
-      // Apply repayment: first to interest, then principal
       let interestLeft = prev.interestAccruedKes;
       let principalLeft = prev.loanBalanceKes;
       let remaining = actualRepay;
@@ -109,14 +118,15 @@ export default function Index() {
       }
       principalLeft = Math.max(0, principalLeft - remaining);
 
+      const tx = { id: makeTxId(), type: 'credit_repay' as const, timestampMs: Date.now(), kesAmount: -actualRepay, ref };
       return {
         ...prev,
         mpesaBalance: prev.mpesaBalance - actualRepay,
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
         lastInterestUpdate: Date.now(),
-        // Clear loanDrawnAt when fully repaid so next draw gets a fresh timestamp
         loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
+        txHistory: [...(prev.txHistory ?? []), tx],
       };
     });
   }
@@ -137,6 +147,7 @@ export default function Index() {
         remaining = 0;
       }
       principalLeft = Math.max(0, principalLeft - remaining);
+      const tx = { id: makeTxId(), type: 'credit_repay_btc' as const, timestampMs: Date.now(), satsAmount: -sats, kesAmount: -actualRepay };
       return {
         ...prev,
         btcSats: prev.btcSats - sats,
@@ -144,12 +155,18 @@ export default function Index() {
         interestAccruedKes: interestLeft,
         lastInterestUpdate: Date.now(),
         loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
+        txHistory: [...(prev.txHistory ?? []), tx],
       };
     });
   }
 
-  function handleWithdraw(sats: number, _destination: string) {
-    updateWallet(prev => ({ ...prev, btcSats: prev.btcSats - sats }));
+  function handleWithdraw(sats: number, destination: string) {
+    const tx = { id: makeTxId(), type: 'btc_withdraw' as const, timestampMs: Date.now(), satsAmount: -sats, ref: destination };
+    updateWallet(prev => ({
+      ...prev,
+      btcSats: prev.btcSats - sats,
+      txHistory: [...(prev.txHistory ?? []), tx],
+    }));
   }
 
   function handleReset() {
@@ -186,6 +203,7 @@ export default function Index() {
     { id: 'dashboard', emoji: '🏠', labelEn: 'Home', labelSw: 'Nyumbani' },
     { id: 'buy', emoji: '₿', labelEn: 'Bitcoin', labelSw: 'Bitcoin' },
     { id: 'credit', emoji: '💸', labelEn: 'Credit', labelSw: 'Mkopo' },
+    { id: 'history', emoji: '📋', labelEn: 'History', labelSw: 'Historia' },
     { id: 'simulator', emoji: '📉', labelEn: 'Sim', labelSw: 'Igiza' },
     { id: 'education', emoji: '📚', labelEn: 'Learn', labelSw: 'Jifunza' },
     { id: 'settings', emoji: '⚙️', labelEn: 'Settings', labelSw: 'Mipangilio' },
@@ -238,6 +256,13 @@ export default function Index() {
             onRepay={handleRepay}
             onRepayWithBtc={handleRepayWithBtc}
             defaultTab={creditDefaultTab}
+          />
+        )}
+
+        {activeTab === 'history' && (
+          <History
+            txHistory={wallet.txHistory ?? []}
+            lang={lang}
           />
         )}
 
