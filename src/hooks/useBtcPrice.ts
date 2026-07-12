@@ -112,26 +112,27 @@ async function fetchBtcPriceData(sourceOverride: PriceSourceOverride): Promise<B
 }
 
 export function useBtcPrice(sourceOverride: PriceSourceOverride = 'auto') {
+  // Only use initialData for 'auto' mode — forced sources should always show
+  // the real fetch result, not stale cached data masking a failure
+  const initialData = sourceOverride === 'auto' ? (): BtcPriceData => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as BtcPriceData;
+        if (typeof parsed.priceUsd === 'number' && parsed.priceUsd > 1000) {
+          return { ...parsed, source: 'cached' };
+        }
+      }
+    } catch { /* ignore */ }
+    return { priceUsd: MOCK_BTC_PRICE_USD, kesRate: MOCK_KES_RATE, source: 'mock' };
+  } : undefined;
+
   return useQuery({
     queryKey: ['btcPrice', sourceOverride],
     queryFn: () => fetchBtcPriceData(sourceOverride),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
-    refetchInterval: 60_000,
-    initialData: (): BtcPriceData => {
-      if (sourceOverride === 'mock') {
-        return { priceUsd: MOCK_BTC_PRICE_USD, kesRate: MOCK_KES_RATE, source: 'mock' };
-      }
-      try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached) as BtcPriceData;
-          if (typeof parsed.priceUsd === 'number' && parsed.priceUsd > 1000) {
-            return { ...parsed, source: 'cached' };
-          }
-        }
-      } catch { /* ignore */ }
-      return { priceUsd: MOCK_BTC_PRICE_USD, kesRate: MOCK_KES_RATE, source: 'mock' };
-    },
+    refetchInterval: sourceOverride === 'mock' ? false : 60_000,
+    initialData,
   });
 }

@@ -34,7 +34,7 @@ export default function Index() {
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
   const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
 
-  const { data: priceData } = useBtcPrice(priceSourceOverride);
+  const { data: priceData, isFetching: isPriceFetching } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
   const btcPriceUsd = overridePrice ?? liveBtcPrice;
@@ -213,6 +213,7 @@ export default function Index() {
             priceSource={priceData?.source ?? 'mock'}
             priceSourceOverride={priceSourceOverride}
             onPriceSourceOverride={setPriceSourceOverride}
+            isPriceFetching={isPriceFetching}
             overridePrice={overridePrice}
             onOverridePrice={setOverridePrice}
             priceUpdatedAt={priceData?.updatedAt}

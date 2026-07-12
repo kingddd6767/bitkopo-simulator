@@ -20,13 +20,14 @@ interface SettingsProps {
   priceSource: 'utxoracle' | 'cached' | 'mock';
   priceSourceOverride: PriceSourceOverride;
   onPriceSourceOverride: (src: PriceSourceOverride) => void;
+  isPriceFetching?: boolean;
   overridePrice: number | null;
   onOverridePrice: (price: number | null) => void;
   priceUpdatedAt?: string;
   priceDate?: string;
 }
 
-export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, priceSource, priceSourceOverride, onPriceSourceOverride, overridePrice, onOverridePrice, priceUpdatedAt, priceDate }: SettingsProps) {
+export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, priceSource, priceSourceOverride, onPriceSourceOverride, isPriceFetching, overridePrice, onOverridePrice, priceUpdatedAt, priceDate }: SettingsProps) {
   const t = translations[lang];
   const s = t.settings;
 
@@ -147,15 +148,21 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
 
           {/* Status */}
           <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 space-y-1 text-xs">
-            <div className="flex justify-between">
+            <div className="flex justify-between items-center">
               <span className="text-gray-500">{lang === 'en' ? 'Active source' : 'Chanzo kinachotumika'}</span>
-              <span className={`font-bold ${
-                priceSource === 'utxoracle' ? 'text-green-600' :
-                priceSource === 'cached' ? 'text-yellow-600' : 'text-gray-500'
-              }`}>
-                {priceSource === 'utxoracle' ? '🟢 ON-CHAIN' :
-                 priceSource === 'cached' ? '🟡 CACHED' : '⚫ MOCK'}
-              </span>
+              {isPriceFetching ? (
+                <span className="text-blue-500 font-bold animate-pulse">
+                  ⏳ {lang === 'en' ? 'Fetching...' : 'Inapakia...'}
+                </span>
+              ) : (
+                <span className={`font-bold ${
+                  priceSource === 'utxoracle' ? 'text-green-600' :
+                  priceSource === 'cached' ? 'text-yellow-600' : 'text-gray-500'
+                }`}>
+                  {priceSource === 'utxoracle' ? '🟢 ON-CHAIN' :
+                   priceSource === 'cached' ? '🟡 CACHED' : '⚫ MOCK'}
+                </span>
+              )}
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">{lang === 'en' ? 'Price' : 'Bei'}</span>
