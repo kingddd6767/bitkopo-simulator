@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES } from '@/lib/walletState';
+import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, getLowLtvAlertType, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { LtvMeter } from './LtvMeter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,9 +46,19 @@ export function Dashboard({
   const ltvStatus = getLtvStatus(ltv);
   const btcPriceKes = btcPriceUsd * kesRate;
 
-  // Low LTV alert — BTC price went up, good time to repay
+  // Low LTV alert — smart: repay nudge vs buy-more nudge depending on holding history
   const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
-  const showLowLtvAlert = wallet.alertEnabled && totalLoan > 0 && ltv * 100 <= wallet.alertThresholdLtv;
+  const lowLtvAlertType = getLowLtvAlertType(
+    ltv,
+    wallet.alertThresholdLtv,
+    wallet.alertEnabled,
+    totalLoan,
+    wallet.btcPurchaseHistory ?? [],
+    wallet.loanDrawnAt ?? null,
+  );
+  const showLowLtvAlert = lowLtvAlertType !== 'none';
+  const showRepayAlert = lowLtvAlertType === 'repay';
+  const showBuyMoreAlert = lowLtvAlertType === 'buyMore';
 
   // High LTV info — educational, not a crisis
   const showHighLtvInfo = totalLoan > 0 && ltvStatus === 'danger';
@@ -73,8 +83,8 @@ export function Dashboard({
   return (
     <div className="space-y-4 pb-6">
 
-      {/* 🟢 Low LTV alert — repay opportunity */}
-      {showLowLtvAlert && (
+      {/* 🎉 Low LTV repay alert — held for a while, good time to pay down loan */}
+      {showRepayAlert && (
         <div className="bg-green-50 dark:bg-green-950 border border-green-400 dark:border-green-700 rounded-2xl p-4">
           <div className="flex items-start gap-3">
             <span className="text-2xl">🎉</span>
@@ -108,11 +118,44 @@ export function Dashboard({
                     🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
                   </Button>
                 )}
-
                 <Button
                   size="sm"
                   variant="outline"
                   className="border-green-300 text-green-700 dark:text-green-400 text-xs h-8"
+                  onClick={() => onUpdateWallet({ alertEnabled: false })}
+                >
+                  🔕 {lang === 'en' ? 'Disable alerts' : 'Zima arifa'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ₿ Low LTV buy-more alert — recently bought or fresh loan, savings mode */}
+      {showBuyMoreAlert && (
+        <div className="bg-orange-50 dark:bg-orange-950 border border-orange-400 dark:border-orange-700 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">₿</span>
+            <div className="flex-1">
+              <p className="font-bold text-orange-800 dark:text-orange-200 text-sm">
+                {d.buyMoreAlertTitle(currentLtvPct)}
+              </p>
+              <p className="text-orange-700 dark:text-orange-300 text-xs mt-1 leading-relaxed">
+                {d.buyMoreAlertBody}
+              </p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <Button
+                  size="sm"
+                  className="bg-orange-500 hover:bg-orange-400 text-white text-xs h-8"
+                  onClick={onBuy}
+                >
+                  ₿ {d.buyMoreBtn}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-orange-300 text-orange-700 dark:text-orange-400 text-xs h-8"
                   onClick={() => onUpdateWallet({ alertEnabled: false })}
                 >
                   🔕 {lang === 'en' ? 'Disable alerts' : 'Zima arifa'}

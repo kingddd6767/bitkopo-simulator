@@ -1,5 +1,10 @@
 // Wallet state types and helpers for BitKopo demo
 
+export interface BtcPurchase {
+  sats: number;
+  timestampMs: number;
+}
+
 export interface WalletState {
   // Balances
   mpesaBalance: number;       // KES
@@ -9,6 +14,10 @@ export interface WalletState {
   loanBalanceKes: number;     // outstanding loan in KES
   interestAccruedKes: number; // interest accrued in KES
   lastInterestUpdate: number; // unix ms
+  loanDrawnAt: number | null; // unix ms — when the first/most recent draw was made
+
+  // History
+  btcPurchaseHistory: BtcPurchase[]; // chronological list of BTC buys
 
   // Settings
   alertThresholdLtv: number;  // 10–40
@@ -29,6 +38,8 @@ export const INITIAL_STATE: WalletState = {
   loanBalanceKes: 0,
   interestAccruedKes: 0,
   lastInterestUpdate: Date.now(),
+  loanDrawnAt: null,
+  btcPurchaseHistory: [],
   alertThresholdLtv: 25,
   alertEnabled: true,
   language: 'en',
@@ -37,7 +48,7 @@ export const INITIAL_STATE: WalletState = {
   demoStartTime: Date.now(),
 };
 
-export const STORAGE_KEY = 'bitkopo_wallet_v2';
+export const STORAGE_KEY = 'bitkopo_wallet_v3';
 
 export function loadWalletState(): WalletState {
   try {
@@ -190,6 +201,54 @@ export function getLtvStatusLabel(status: LtvStatus, t: Record<string, string>):
     case 'high': return t.ltvHigh ?? 'High Risk';
     case 'danger': return t.ltvDanger ?? 'Hard Cap';
   }
+}
+
+// How many days since the most recent BTC purchase (null = never bought)
+export function daysSinceLastPurchase(history: BtcPurchase[]): number | null {
+  if (history.length === 0) return null;
+  const lastMs = history[history.length - 1].timestampMs;
+  return (Date.now() - lastMs) / (1000 * 60 * 60 * 24);
+}
+
+// How many days since the loan was first drawn (null = no loan)
+export function daysSinceLoanDrawn(loanDrawnAt: number | null): number | null {
+  if (loanDrawnAt === null) return null;
+  return (Date.now() - loanDrawnAt) / (1000 * 60 * 60 * 24);
+}
+
+// Should we show the repay alert, or a "buy more BTC" nudge instead?
+// Repay suggestion only makes sense if:
+//   - They have a loan (caller checks this)
+//   - They've held BTC for at least HOLD_DAYS_MIN without buying more recently
+//   - The loan has existed for at least LOAN_DAYS_MIN (not just drawn today)
+export const HOLD_DAYS_MIN = 30;   // must have held without buying for 30+ days
+export const LOAN_DAYS_MIN = 14;   // loan must be at least 14 days old
+
+export type LowLtvAlertType = 'repay' | 'buyMore' | 'none';
+
+export function getLowLtvAlertType(
+  ltv: number,
+  alertThresholdLtv: number,
+  alertEnabled: boolean,
+  totalLoan: number,
+  btcPurchaseHistory: BtcPurchase[],
+  loanDrawnAt: number | null,
+): LowLtvAlertType {
+  if (!alertEnabled || ltv * 100 > alertThresholdLtv) return 'none';
+
+  // No loan → low LTV just means they have BTC with no debt → "buy more"
+  if (totalLoan <= 0) return 'none'; // don't show anything, handled elsewhere
+
+  const daysSinceBuy = daysSinceLastPurchase(btcPurchaseHistory);
+  const daysSinceDraw = daysSinceLoanDrawn(loanDrawnAt);
+
+  // Recently bought BTC (within HOLD_DAYS_MIN) — they're in savings mode
+  const recentlyBought = daysSinceBuy !== null && daysSinceBuy < HOLD_DAYS_MIN;
+  // Loan is brand new (within LOAN_DAYS_MIN)
+  const freshLoan = daysSinceDraw === null || daysSinceDraw < LOAN_DAYS_MIN;
+
+  if (recentlyBought || freshLoan) return 'buyMore';
+  return 'repay';
 }
 
 // Generate random M-Pesa reference

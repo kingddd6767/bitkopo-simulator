@@ -61,11 +61,16 @@ export default function Index() {
       ...prev,
       mpesaBalance: prev.mpesaBalance - kesAmount,
       btcSats: prev.btcSats + satsAmount,
+      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats: satsAmount, timestampMs: Date.now() }],
     }));
   }
 
   function handleSimDeposit(sats: number) {
-    updateWallet(prev => ({ ...prev, btcSats: prev.btcSats + sats }));
+    updateWallet(prev => ({
+      ...prev,
+      btcSats: prev.btcSats + sats,
+      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats, timestampMs: Date.now() }],
+    }));
   }
 
   function handleDraw(kesAmount: number) {
@@ -74,6 +79,8 @@ export default function Index() {
       loanBalanceKes: prev.loanBalanceKes + kesAmount,
       mpesaBalance: prev.mpesaBalance + kesAmount,
       lastInterestUpdate: Date.now(),
+      // Record when the loan was first drawn; don't overwrite if already set
+      loanDrawnAt: prev.loanDrawnAt ?? Date.now(),
     }));
   }
 
@@ -101,6 +108,8 @@ export default function Index() {
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
         lastInterestUpdate: Date.now(),
+        // Clear loanDrawnAt when fully repaid so next draw gets a fresh timestamp
+        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
       };
     });
   }
@@ -127,6 +136,7 @@ export default function Index() {
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
         lastInterestUpdate: Date.now(),
+        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
       };
     });
   }

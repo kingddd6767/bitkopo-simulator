@@ -11,6 +11,16 @@ import { Badge } from '@/components/ui/badge';
 // In-app changelog — keep in sync with CHANGELOG.md
 const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: '1.3.0',
+    date: '2026-07-12',
+    items: [
+      'Smart alerts: app now checks your purchase history before suggesting repayment',
+      'If you recently bought BTC, you\'ll see "Keep stacking!" instead of "Repay"',
+      'Repay nudge only shown after 30+ days of holding and 14+ days with a loan',
+      'BTC purchase history and loan draw date now tracked in wallet',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-07-12',
     items: [
@@ -318,7 +328,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.2.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.3.0')}
               </Badge>
             </div>
           </div>

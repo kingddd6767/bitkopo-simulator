@@ -53,10 +53,14 @@ export const translations = {
       withdrawBtc: 'Withdraw BTC',
       btcPrice: 'BTC Price',
       alertThreshold: 'Repay Opportunity Alert',
-      // Low LTV alert — good news, BTC went up
+      // Low LTV alert — good news, BTC went up, has a loan and has been holding a while
       lowLtvAlertTitle: (currentLtv: number) => `🎉 Great time to repay! Your LTV is now ${currentLtv}%`,
       lowLtvAlertBody: 'Bitcoin\'s price has risen and your LTV has dropped. This is the ideal time to repay some or all of your loan — your Bitcoin is worth more and the loan costs you less to clear.',
       repayToTarget: (amount: string, target: number) => `Repay KSh ${amount} to fully clear your loan`,
+      // Low LTV alert — but they recently bought or loan is new → nudge to buy more instead
+      buyMoreAlertTitle: (currentLtv: number) => `₿ Your LTV is low at ${currentLtv}% — keep stacking!`,
+      buyMoreAlertBody: 'Bitcoin\'s price is strong and your collateral is healthy. You\'re in a great savings position. Consider buying more Bitcoin to grow your stack before taking on more credit.',
+      buyMoreBtn: 'Buy More Bitcoin',
       // High LTV info — educational, not scary
       highLtvInfoTitle: 'Most platforms would liquidate you here — we won\'t.',
       highLtvInfoBody: (currentLtv: number) => `Your LTV is ${currentLtv}%. On Binance or Firefish, your Bitcoin would already be sold. At BitKopo, your Bitcoin is safe — this is just a waiting game. But now you know why staying low LTV matters on other platforms.`,
@@ -290,6 +294,9 @@ export const translations = {
       lowLtvAlertTitle: (currentLtv: number) => `🎉 Wakati mzuri wa kulipa! LTV yako sasa ni ${currentLtv}%`,
       lowLtvAlertBody: 'Bei ya Bitcoin imepanda na LTV yako imeshuka. Hii ni wakati bora wa kulipa sehemu au yote ya mkopo wako — Bitcoin yako ina thamani zaidi na mkopo ni rahisi kumaliza.',
       repayToTarget: (amount: string, _target: number) => `Lipa KSh ${amount} kumaliza mkopo wako wote`,
+      buyMoreAlertTitle: (currentLtv: number) => `₿ LTV yako ni ya chini ${currentLtv}% — endelea kuokoa!`,
+      buyMoreAlertBody: 'Bei ya Bitcoin iko imara na dhamana yako iko nzuri. Uko katika hali nzuri ya akiba. Fikiria kununua Bitcoin zaidi kukuza mkoba wako kabla ya kuchukua mkopo zaidi.',
+      buyMoreBtn: 'Nunua Bitcoin Zaidi',
       highLtvInfoTitle: 'Majukwaa mengi yangelikuwa yakikuuzia Bitcoin — sisi hatufanyi hivyo.',
       highLtvInfoBody: (currentLtv: number) => `LTV yako ni ${currentLtv}%. Kwenye Binance au Firefish, Bitcoin yako ingekuwa imeuziwa tayari. Kwenye BitKopo, Bitcoin yako iko salama — hii ni mchezo wa subira tu. Lakini sasa unajua kwa nini LTV ya chini ni muhimu kwenye majukwaa mengine.`,
       dailyInterest: 'Riba ya kila siku',

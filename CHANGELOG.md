@@ -5,6 +5,25 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.3.0] — 2026-07-12
+
+### Added
+- **BTC purchase history** — every buy and simulated deposit is now recorded in `btcPurchaseHistory[]` on the wallet (timestamp + sats)
+- **Loan drawn timestamp** — `loanDrawnAt` records when the loan was first taken; cleared automatically when fully repaid
+- **Smart alert logic** — `getLowLtvAlertType()` distinguishes between two low-LTV scenarios:
+  - **Repay nudge** (green): held BTC for 30+ days AND loan is 14+ days old — genuinely a good time to pay down
+  - **Buy more nudge** (orange): recently bought BTC or fresh loan — savings mode, not repay mode
+- **"Keep stacking" alert** — new orange banner when LTV is low but user is in savings mode: "Your LTV is low — keep stacking! Consider buying more Bitcoin."
+
+### Changed
+- `localStorage` key bumped to `v3` to clear stale state after wallet shape change
+- Alert system no longer incorrectly tells new buyers to repay their loan
+
+### Fixed
+- Alert was firing immediately after buying BTC even with no meaningful loan history, suggesting repayment when the user was clearly in savings mode
+
+---
+
 ## [1.2.0] — 2026-07-12
 
 ### Added
