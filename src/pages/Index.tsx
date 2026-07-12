@@ -160,6 +160,16 @@ export default function Index() {
     });
   }
 
+  function handleMpesaSend(kesAmount: number, phone: string) {
+    const ref = Math.random().toString(36).slice(2, 8).toUpperCase();
+    const tx = { id: makeTxId(), type: 'mpesa_send' as const, timestampMs: Date.now(), kesAmount: -kesAmount, ref: phone };
+    updateWallet(prev => ({
+      ...prev,
+      mpesaBalance: prev.mpesaBalance - kesAmount,
+      txHistory: [...(prev.txHistory ?? []), tx],
+    }));
+  }
+
   function handleWithdraw(sats: number, destination: string) {
     const tx = { id: makeTxId(), type: 'btc_withdraw' as const, timestampMs: Date.now(), satsAmount: -sats, ref: destination };
     updateWallet(prev => ({
@@ -255,6 +265,7 @@ export default function Index() {
             onDraw={handleDraw}
             onRepay={handleRepay}
             onRepayWithBtc={handleRepayWithBtc}
+            onMpesaSend={handleMpesaSend}
             defaultTab={creditDefaultTab}
           />
         )}

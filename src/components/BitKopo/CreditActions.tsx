@@ -21,10 +21,11 @@ interface CreditActionsProps {
   onDraw: (kesAmount: number, ref?: string) => void;
   onRepay: (kesAmount: number, ref?: string) => void;
   onRepayWithBtc: (sats: number) => void;
+  onMpesaSend: (kesAmount: number, phone: string) => void;
   defaultTab?: string;
 }
 
-export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onRepayWithBtc, defaultTab }: CreditActionsProps) {
+export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onRepayWithBtc, onMpesaSend, defaultTab }: CreditActionsProps) {
   const t = translations[lang];
   const c = t.credit;
 
@@ -38,6 +39,12 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
   const [repayBtcError, setRepayBtcError] = useState('');
   const [repayBtcReceipt, setRepayBtcReceipt] = useState<{ sats: string; kes: string } | null>(null);
   const [repayMode, setRepayMode] = useState<'mpesa' | 'btc'>('mpesa');
+
+  // M-Pesa send state
+  const [sendAmount, setSendAmount] = useState('');
+  const [sendPhone, setSendPhone] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sendReceipt, setSendReceipt] = useState<{ amount: string; phone: string } | null>(null);
 
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
   const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
@@ -100,6 +107,20 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
   const quickDrawAmounts = [1000, 5000, 10000, Math.floor(creditAvailable * 0.5)].filter(a => a > 0 && a <= creditAvailable);
   const quickRepayAmounts = [Math.floor(totalLoan * 0.25), Math.floor(totalLoan * 0.5), Math.ceil(totalLoan)].filter(a => a > 0 && a <= wallet.mpesaBalance);
 
+  // M-Pesa send
+  const sendKes = parseFloat(sendAmount) || 0;
+  function handleMpesaSend() {
+    setSendError('');
+    const phoneClean = sendPhone.replace(/\s/g, '');
+    if (sendKes < 1) { setSendError(c.mpesaSendMinAmount); return; }
+    if (sendKes > wallet.mpesaBalance) { setSendError(c.mpesaSendInsufficientFunds); return; }
+    if (!/^(07|01)\d{8}$/.test(phoneClean)) { setSendError(c.mpesaSendInvalidPhone); return; }
+    setSendReceipt({ amount: formatKes(sendKes), phone: phoneClean });
+    onMpesaSend(sendKes, phoneClean);
+    setSendAmount('');
+    setSendPhone('');
+  }
+
   return (
     <div className="space-y-4 pb-6">
       <div className="flex items-center gap-2 mb-2">
@@ -141,9 +162,10 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
       )}
 
       <Tabs defaultValue={defaultTab ?? 'draw'} className="w-full">
-        <TabsList className="grid grid-cols-2 w-full rounded-xl mb-4">
+        <TabsList className="grid grid-cols-3 w-full rounded-xl mb-4">
           <TabsTrigger value="draw" className="rounded-lg text-xs font-bold">💸 {t.dashboard.drawKes}</TabsTrigger>
           <TabsTrigger value="repay" className="rounded-lg text-xs font-bold">💰 {t.dashboard.repay}</TabsTrigger>
+          <TabsTrigger value="send" className="rounded-lg text-xs font-bold">📱 {lang === 'en' ? 'Send' : 'Tuma'}</TabsTrigger>
         </TabsList>
 
         {/* DRAW TAB */}
@@ -479,6 +501,88 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* SEND M-PESA TAB */}
+        <TabsContent value="send">
+          <Card className="rounded-2xl">
+            <CardContent className="p-4 space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="text-2xl">📱</div>
+                <div>
+                  <h3 className="font-bold">{c.mpesaSendTitle}</h3>
+                  <p className="text-xs text-gray-500">{c.mpesaSendDesc}</p>
+                </div>
+              </div>
+
+              {/* M-Pesa balance */}
+              <div className="bg-green-50 dark:bg-green-950 rounded-xl p-3 flex justify-between items-center">
+                <span className="text-xs text-gray-500">{t.dashboard.mpesaBalance}</span>
+                <span className="font-bold text-green-700 dark:text-green-300">KSh {formatKes(wallet.mpesaBalance)}</span>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{c.mpesaPhoneLabel}</Label>
+                <Input
+                  type="tel"
+                  placeholder={c.mpesaPhonePlaceholder}
+                  value={sendPhone}
+                  onChange={e => { setSendPhone(e.target.value); setSendError(''); setSendReceipt(null); }}
+                  className="rounded-xl h-12 text-lg font-mono tracking-wider"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>{c.amountLabel}</Label>
+                <Input
+                  type="number"
+                  placeholder={c.amountPlaceholder}
+                  value={sendAmount}
+                  onChange={e => { setSendAmount(e.target.value); setSendError(''); setSendReceipt(null); }}
+                  className="rounded-xl h-12 text-lg"
+                />
+              </div>
+
+              {/* Quick amounts */}
+              <div className="grid grid-cols-4 gap-2">
+                {[500, 1000, 2000, Math.floor(wallet.mpesaBalance)].filter((v, i, a) => v > 0 && a.indexOf(v) === i).map(q => (
+                  <button
+                    key={q}
+                    onClick={() => setSendAmount(String(q))}
+                    className={cn(
+                      'rounded-xl py-2 text-xs font-bold border-2 transition-all',
+                      sendAmount === String(q)
+                        ? 'border-green-500 bg-green-50 dark:bg-green-950 text-green-600'
+                        : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400'
+                    )}
+                  >
+                    {q === Math.floor(wallet.mpesaBalance) ? (lang === 'en' ? 'All' : 'Yote') : q.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+
+              {sendError && <p className="text-red-500 text-sm">{sendError}</p>}
+
+              <Button
+                onClick={handleMpesaSend}
+                disabled={!sendKes || !sendPhone}
+                className="w-full h-12 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold"
+              >
+                📱 {c.mpesaSendBtn}
+              </Button>
+
+              {sendReceipt && (
+                <div className="border-2 border-green-500 rounded-xl p-3">
+                  <div className="flex items-center gap-2">
+                    <span>✅</span>
+                    <span className="font-bold text-green-700 dark:text-green-400 text-sm">
+                      {c.mpesaSendSuccess(sendReceipt.amount, sendReceipt.phone)}
+                    </span>
+                  </div>
                 </div>
               )}
             </CardContent>

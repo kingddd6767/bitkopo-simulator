@@ -17,6 +17,7 @@ const TX_ICON: Record<TxType, string> = {
   credit_draw: '💸',
   credit_repay: '💰',
   credit_repay_btc: '🔥',
+  mpesa_send: '📱',
 };
 
 const TX_COLOR: Record<TxType, string> = {
@@ -27,6 +28,7 @@ const TX_COLOR: Record<TxType, string> = {
   credit_draw: 'bg-emerald-600',
   credit_repay: 'bg-emerald-600',
   credit_repay_btc: 'bg-orange-600',
+  mpesa_send: 'bg-green-600',
 };
 
 function formatDate(ms: number): string {

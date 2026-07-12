@@ -12,7 +12,8 @@ export type TxType =
   | 'btc_withdraw'  // withdrew BTC to address/invoice
   | 'credit_draw'   // drew KES credit
   | 'credit_repay'  // repaid loan with M-Pesa
-  | 'credit_repay_btc'; // repaid loan by burning BTC collateral
+  | 'credit_repay_btc' // repaid loan by burning BTC collateral
+  | 'mpesa_send';   // sent KES out via M-Pesa
 
 export interface Transaction {
   id: string;

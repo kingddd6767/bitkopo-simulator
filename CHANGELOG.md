@@ -8,6 +8,9 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 ## [1.2.0] — 2026-07-12
 
 ### Added
+- **M-Pesa Send** — new "Send" tab in the Credit section; enter a Safaricom number and amount to cash out your M-Pesa balance; quick-amount buttons (500 / 1000 / 2000 / All); Safaricom number validation (07XX/01XX); receipt on success; recorded in History as 📱 Sent M-Pesa
+
+### Added (earlier)
 - **History tab** — full activity log showing every BTC buy, on-chain/Lightning deposit, BTC withdrawal, credit draw, M-Pesa repayment, and BTC collateral repayment; grouped by date with icons, amounts (+/-), and M-Pesa refs
 - **Transaction log in WalletState** — `txHistory: Transaction[]` records every action with type, timestamp, KES/sats amounts, and refs; persisted to localStorage
 
