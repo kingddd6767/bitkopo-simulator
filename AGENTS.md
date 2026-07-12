@@ -78,6 +78,21 @@ The app is a **fully client-side demo** — all state is in `localStorage`, all 
 
 ---
 
+## Changelog & Version Policy
+
+**Every time a feature is added, changed, or fixed:**
+
+1. Update `CHANGELOG.md` — add an entry under the current version section (or create a new version section if bumping the version)
+2. Bump the version in `package.json` when shipping a meaningful set of changes:
+   - **Patch** (1.0.x) — bug fixes only
+   - **Minor** (1.x.0) — new features, UX improvements
+   - **Major** (x.0.0) — breaking changes to wallet state shape or major redesigns
+3. If bumping the version, also update the version section header in `CHANGELOG.md` with the new version number and today's date
+
+`CHANGELOG.md` lives at the project root. Format: `## [version] — date`, with sections **Added**, **Changed**, **Fixed**, **Removed**.
+
+---
+
 ## Known Quirks / Watch Out For
 
 - `CreditActions` has an `onRepayWithBtc` prop — `Index.tsx` must wire this up. Check that `handleRepayWithBtc` in Index correctly reduces `btcSats` by the sats amount and reduces the loan.
