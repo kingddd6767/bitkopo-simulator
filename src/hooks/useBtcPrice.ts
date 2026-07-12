@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { PriceSourceOverride } from '@/components/BitKopo/Settings';
 
 const CORS_PROXY = 'https://proxy.shakespeare.diy/?url=';
 const UTXORACLE_URL = 'https://nutmix.note-teeth.ts.net/latest.json';
@@ -38,17 +39,15 @@ async function tryFetchUtxoOracle(url: string): Promise<{ priceUsd: number; upda
 }
 
 async function fetchUtxoOraclePrice(): Promise<{ priceUsd: number; updatedAt?: string; date?: string }> {
-  // Try direct first (no CORS proxy) — works if the node has permissive CORS headers
+  // Try direct first — works if node has CORS headers
   try {
     return await tryFetchUtxoOracle(UTXORACLE_URL);
   } catch { /* fall through to proxy */ }
-
   // Fall back to CORS proxy
   return tryFetchUtxoOracle(`${CORS_PROXY}${encodeURIComponent(UTXORACLE_URL)}`);
 }
 
 async function fetchKesRate(): Promise<number> {
-  // Try direct first, fall back to CORS proxy
   for (const url of [FIAT_RATES_URL, `${CORS_PROXY}${encodeURIComponent(FIAT_RATES_URL)}`]) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -61,49 +60,68 @@ async function fetchKesRate(): Promise<number> {
   throw new Error('Could not fetch KES rate');
 }
 
-async function fetchBtcPriceData(): Promise<BtcPriceData> {
-  // Fetch both in parallel
-  const [utxoResult, kesResult] = await Promise.allSettled([
-    fetchUtxoOraclePrice(),
-    fetchKesRate(),
-  ]);
-
-  const kesRate = kesResult.status === 'fulfilled' ? kesResult.value : MOCK_KES_RATE;
-
-  if (utxoResult.status === 'fulfilled') {
-    const { priceUsd, updatedAt, date } = utxoResult.value;
-    const result: BtcPriceData = { priceUsd, kesRate, source: 'utxoracle', updatedAt, date };
-    // Cache the successful price
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(result));
-    } catch { /* ignore */ }
-    return result;
-  }
-
-  // UTXOracle failed — try cache
+function getCached(kesRate: number): BtcPriceData | null {
   try {
     const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as BtcPriceData;
-      if (typeof parsed.priceUsd === 'number' && parsed.priceUsd > 1000) {
-        return { ...parsed, kesRate, source: 'cached' };
-      }
+    if (!cached) return null;
+    const parsed = JSON.parse(cached) as BtcPriceData;
+    if (typeof parsed.priceUsd === 'number' && parsed.priceUsd > 1000) {
+      return { ...parsed, kesRate, source: 'cached' };
     }
   } catch { /* ignore */ }
-
-  // Full fallback
-  return { priceUsd: MOCK_BTC_PRICE_USD, kesRate, source: 'mock' };
+  return null;
 }
 
-export function useBtcPrice() {
+async function fetchBtcPriceData(sourceOverride: PriceSourceOverride): Promise<BtcPriceData> {
+  // Always fetch KES rate regardless of source override
+  let kesRate = MOCK_KES_RATE;
+  try { kesRate = await fetchKesRate(); } catch { /* use mock */ }
+
+  // Forced mock
+  if (sourceOverride === 'mock') {
+    return { priceUsd: MOCK_BTC_PRICE_USD, kesRate, source: 'mock' };
+  }
+
+  // Forced cached
+  if (sourceOverride === 'cached') {
+    return getCached(kesRate) ?? { priceUsd: MOCK_BTC_PRICE_USD, kesRate, source: 'mock' };
+  }
+
+  // Forced on-chain (no fallback)
+  if (sourceOverride === 'utxoracle') {
+    try {
+      const { priceUsd, updatedAt, date } = await fetchUtxoOraclePrice();
+      const result: BtcPriceData = { priceUsd, kesRate, source: 'utxoracle', updatedAt, date };
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(result)); } catch { /* ignore */ }
+      return result;
+    } catch {
+      // Still show error clearly — return mock with source=mock so UI shows ⚫
+      return { priceUsd: MOCK_BTC_PRICE_USD, kesRate, source: 'mock' };
+    }
+  }
+
+  // Auto — try on-chain, then cache, then mock
+  try {
+    const { priceUsd, updatedAt, date } = await fetchUtxoOraclePrice();
+    const result: BtcPriceData = { priceUsd, kesRate, source: 'utxoracle', updatedAt, date };
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(result)); } catch { /* ignore */ }
+    return result;
+  } catch { /* fall through */ }
+
+  return getCached(kesRate) ?? { priceUsd: MOCK_BTC_PRICE_USD, kesRate, source: 'mock' };
+}
+
+export function useBtcPrice(sourceOverride: PriceSourceOverride = 'auto') {
   return useQuery({
-    queryKey: ['btcPrice'],
-    queryFn: fetchBtcPriceData,
+    queryKey: ['btcPrice', sourceOverride],
+    queryFn: () => fetchBtcPriceData(sourceOverride),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
     refetchInterval: 60_000,
     initialData: (): BtcPriceData => {
-      // Use cached price as initial data if available
+      if (sourceOverride === 'mock') {
+        return { priceUsd: MOCK_BTC_PRICE_USD, kesRate: MOCK_KES_RATE, source: 'mock' };
+      }
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) {

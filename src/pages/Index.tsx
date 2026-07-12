@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSeoMeta } from '@unhead/react';
 import { useBtcPrice } from '@/hooks/useBtcPrice';
+import type { PriceSourceOverride } from '@/components/BitKopo/Settings';
 import {
   WalletState,
   loadWalletState,
@@ -31,11 +32,13 @@ export default function Index() {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
+  const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
 
-  const { data: priceData, isSuccess: isPriceLive } = useBtcPrice();
+  const { data: priceData } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
   const btcPriceUsd = overridePrice ?? liveBtcPrice;
+  const isPriceLive = priceData?.source === 'utxoracle';
 
   const lang: Language = wallet.language;
 
@@ -207,8 +210,13 @@ export default function Index() {
             onReset={handleReset}
             liveBtcPrice={liveBtcPrice}
             kesRate={kesRate}
+            priceSource={priceData?.source ?? 'mock'}
+            priceSourceOverride={priceSourceOverride}
+            onPriceSourceOverride={setPriceSourceOverride}
             overridePrice={overridePrice}
             onOverridePrice={setOverridePrice}
+            priceUpdatedAt={priceData?.updatedAt}
+            priceDate={priceData?.date}
           />
         )}
       </main>

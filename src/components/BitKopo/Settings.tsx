@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
+export type PriceSourceOverride = 'auto' | 'mock' | 'cached' | 'utxoracle';
+
 interface SettingsProps {
   wallet: WalletState;
   lang: Language;
@@ -15,11 +17,16 @@ interface SettingsProps {
   onReset: () => void;
   liveBtcPrice: number;
   kesRate?: number;
+  priceSource: 'utxoracle' | 'cached' | 'mock';
+  priceSourceOverride: PriceSourceOverride;
+  onPriceSourceOverride: (src: PriceSourceOverride) => void;
   overridePrice: number | null;
   onOverridePrice: (price: number | null) => void;
+  priceUpdatedAt?: string;
+  priceDate?: string;
 }
 
-export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, overridePrice, onOverridePrice }: SettingsProps) {
+export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, priceSource, priceSourceOverride, onPriceSourceOverride, overridePrice, onOverridePrice, priceUpdatedAt, priceDate }: SettingsProps) {
   const t = translations[lang];
   const s = t.settings;
 
@@ -107,6 +114,70 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Price Source */}
+      <Card className="rounded-2xl">
+        <CardContent className="p-4 space-y-3">
+          <Label className="text-sm font-semibold">
+            {lang === 'en' ? '📡 Price Source' : '📡 Chanzo cha Bei'}
+          </Label>
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { id: 'auto',      label: lang === 'en' ? 'Auto' : 'Otomatiki',  emoji: '🔄' },
+              { id: 'utxoracle', label: lang === 'en' ? 'On-Chain' : 'Mnyororo', emoji: '🟢' },
+              { id: 'cached',    label: lang === 'en' ? 'Cached' : 'Akiba',     emoji: '🟡' },
+              { id: 'mock',      label: lang === 'en' ? 'Mock' : 'Bandia',      emoji: '⚫' },
+            ] as { id: PriceSourceOverride; label: string; emoji: string }[]).map(opt => (
+              <button
+                key={opt.id}
+                onClick={() => onPriceSourceOverride(opt.id)}
+                className={`rounded-xl py-2 px-1 text-xs font-bold border-2 transition-all flex flex-col items-center gap-0.5 ${
+                  priceSourceOverride === opt.id
+                    ? 'border-orange-500 bg-orange-50 dark:bg-orange-950 text-orange-600'
+                    : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400'
+                }`}
+              >
+                <span>{opt.emoji}</span>
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Status */}
+          <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 space-y-1 text-xs">
+            <div className="flex justify-between">
+              <span className="text-gray-500">{lang === 'en' ? 'Active source' : 'Chanzo kinachotumika'}</span>
+              <span className={`font-bold ${
+                priceSource === 'utxoracle' ? 'text-green-600' :
+                priceSource === 'cached' ? 'text-yellow-600' : 'text-gray-500'
+              }`}>
+                {priceSource === 'utxoracle' ? '🟢 ON-CHAIN' :
+                 priceSource === 'cached' ? '🟡 CACHED' : '⚫ MOCK'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">{lang === 'en' ? 'Price' : 'Bei'}</span>
+              <span className="font-bold">${liveBtcPrice.toLocaleString()}</span>
+            </div>
+            {priceDate && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">{lang === 'en' ? 'Blocks' : 'Vitalu'}</span>
+                <span className="font-mono text-gray-600">{priceDate}</span>
+              </div>
+            )}
+            {priceUpdatedAt && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">{lang === 'en' ? 'Updated' : 'Imesasishwa'}</span>
+                <span className="text-gray-600">{new Date(priceUpdatedAt).toLocaleTimeString()}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-gray-500">{lang === 'en' ? 'KES rate (open.er-api.com)' : 'Kiwango KES'}</span>
+              <span className="font-bold">1 USD = {kesRate.toFixed(2)} KES</span>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
