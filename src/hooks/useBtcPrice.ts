@@ -27,31 +27,38 @@ interface FiatRatesResponse {
   rates: Record<string, number>;
 }
 
-async function fetchUtxoOraclePrice(): Promise<{ priceUsd: number; updatedAt?: string; date?: string }> {
-  const res = await fetch(`${CORS_PROXY}${encodeURIComponent(UTXORACLE_URL)}`, {
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`UTXOracle HTTP ${res.status}`);
+async function tryFetchUtxoOracle(url: string): Promise<{ priceUsd: number; updatedAt?: string; date?: string }> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json() as UtxoOracleResponse;
   if (typeof data.price_usd !== 'number' || data.price_usd < 1000) {
-    throw new Error('Invalid price_usd in UTXOracle response');
+    throw new Error('Invalid price_usd');
   }
-  return {
-    priceUsd: data.price_usd,
-    updatedAt: data.updated_at,
-    date: data.date,
-  };
+  return { priceUsd: data.price_usd, updatedAt: data.updated_at, date: data.date };
+}
+
+async function fetchUtxoOraclePrice(): Promise<{ priceUsd: number; updatedAt?: string; date?: string }> {
+  // Try direct first (no CORS proxy) — works if the node has permissive CORS headers
+  try {
+    return await tryFetchUtxoOracle(UTXORACLE_URL);
+  } catch { /* fall through to proxy */ }
+
+  // Fall back to CORS proxy
+  return tryFetchUtxoOracle(`${CORS_PROXY}${encodeURIComponent(UTXORACLE_URL)}`);
 }
 
 async function fetchKesRate(): Promise<number> {
-  const res = await fetch(`${CORS_PROXY}${encodeURIComponent(FIAT_RATES_URL)}`, {
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`FX API HTTP ${res.status}`);
-  const data = await res.json() as FiatRatesResponse;
-  const rate = data?.rates?.KES;
-  if (typeof rate !== 'number' || rate < 50) throw new Error('Invalid KES rate');
-  return rate;
+  // Try direct first, fall back to CORS proxy
+  for (const url of [FIAT_RATES_URL, `${CORS_PROXY}${encodeURIComponent(FIAT_RATES_URL)}`]) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const data = await res.json() as FiatRatesResponse;
+      const rate = data?.rates?.KES;
+      if (typeof rate === 'number' && rate > 50) return rate;
+    } catch { /* try next */ }
+  }
+  throw new Error('Could not fetch KES rate');
 }
 
 async function fetchBtcPriceData(): Promise<BtcPriceData> {
