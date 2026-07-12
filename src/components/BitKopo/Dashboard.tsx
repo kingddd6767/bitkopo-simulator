@@ -5,6 +5,8 @@ import { LtvMeter } from './LtvMeter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 interface DashboardProps {
@@ -24,6 +26,7 @@ interface DashboardProps {
   onBuy: () => void;
   onGoToSimulator?: () => void;
   onUpdateWallet: (updates: Partial<WalletState>) => void;
+  onMpesaSend: (kesAmount: number, phone: string) => void;
 }
 
 export function Dashboard({
@@ -43,6 +46,7 @@ export function Dashboard({
   onBuy,
   onGoToSimulator,
   onUpdateWallet,
+  onMpesaSend,
 }: DashboardProps) {
   const t = translations[lang];
   const d = t.dashboard;
@@ -79,6 +83,27 @@ export function Dashboard({
   // Static interest estimates (no live accrual)
   const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
   const monthlyInterestKes = dailyInterestKes * 30;
+
+  // M-Pesa card expanded send state
+  const [mpesaExpanded, setMpesaExpanded] = useState(false);
+  const [sendAmount, setSendAmount] = useState('');
+  const [sendPhone, setSendPhone] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sendReceipt, setSendReceipt] = useState<{ amount: string; phone: string } | null>(null);
+  const sendKes = parseFloat(sendAmount) || 0;
+
+  function handleMpesaSend() {
+    setSendError('');
+    const phoneClean = sendPhone.replace(/\s/g, '');
+    const c = translations[lang].credit;
+    if (sendKes < 1) { setSendError(c.mpesaSendMinAmount); return; }
+    if (sendKes > wallet.mpesaBalance) { setSendError(c.mpesaSendInsufficientFunds); return; }
+    if (!/^(07|01)\d{8}$/.test(phoneClean)) { setSendError(c.mpesaSendInvalidPhone); return; }
+    setSendReceipt({ amount: formatKes(sendKes), phone: phoneClean });
+    onMpesaSend(sendKes, phoneClean);
+    setSendAmount('');
+    setSendPhone('');
+  }
 
   // High LTV info banner — dismissed until LTV drops back below 80% then rises again
   const [highLtvDismissedAt, setHighLtvDismissedAt] = useState<number | null>(null);
@@ -296,20 +321,103 @@ export function Dashboard({
         </span>
       </div>
 
-      {/* M-Pesa Balance */}
-      <Card className="bg-green-600 border-0 text-white rounded-2xl">
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-green-100 text-xs font-medium">{d.mpesaBalance}</div>
-              <div className="text-3xl font-black mt-0.5">KSh {formatKes(wallet.mpesaBalance)}</div>
-            </div>
-            <div className="text-right">
-              <div className="text-4xl">📱</div>
-              <div className="text-[10px] text-green-200 mt-1">M-PESA</div>
+      {/* M-Pesa Balance — tappable, expands to send form */}
+      <Card className="border-0 rounded-2xl overflow-hidden">
+        <button
+          className="w-full bg-green-600 text-white p-4 flex items-center justify-between active:bg-green-700 transition-colors"
+          onClick={() => { setMpesaExpanded(e => !e); setSendReceipt(null); setSendError(''); }}
+        >
+          <div className="text-left">
+            <div className="text-green-100 text-xs font-medium">{d.mpesaBalance}</div>
+            <div className="text-3xl font-black mt-0.5">KSh {formatKes(wallet.mpesaBalance)}</div>
+          </div>
+          <div className="text-right flex flex-col items-end gap-1">
+            <div className="text-4xl">📱</div>
+            <div className="flex items-center gap-1 text-[10px] text-green-200">
+              <span>M-PESA</span>
+              <span className="text-green-300">{mpesaExpanded ? '▲' : '▼'}</span>
             </div>
           </div>
-        </CardContent>
+        </button>
+
+        {/* Expanded send panel */}
+        {mpesaExpanded && (
+          <CardContent className="p-4 space-y-3 bg-white dark:bg-gray-900 border-t-0">
+            {sendReceipt ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950 rounded-xl border border-green-200 dark:border-green-800">
+                  <span className="text-xl">✅</span>
+                  <span className="font-bold text-green-700 dark:text-green-300 text-sm">
+                    {translations[lang].credit.mpesaSendSuccess(sendReceipt.amount, sendReceipt.phone)}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full rounded-xl"
+                  onClick={() => setSendReceipt(null)}
+                >
+                  {lang === 'en' ? 'Send again' : 'Tuma tena'}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+                    {translations[lang].credit.mpesaPhoneLabel}
+                  </Label>
+                  <Input
+                    type="tel"
+                    placeholder={translations[lang].credit.mpesaPhonePlaceholder}
+                    value={sendPhone}
+                    onChange={e => { setSendPhone(e.target.value); setSendError(''); }}
+                    className="rounded-xl h-11 font-mono tracking-wider"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+                    {translations[lang].credit.amountLabel}
+                  </Label>
+                  <Input
+                    type="number"
+                    placeholder={translations[lang].credit.amountPlaceholder}
+                    value={sendAmount}
+                    onChange={e => { setSendAmount(e.target.value); setSendError(''); }}
+                    className="rounded-xl h-11 text-lg"
+                  />
+                </div>
+
+                {/* Quick amounts */}
+                <div className="grid grid-cols-4 gap-2">
+                  {[500, 1000, 2000, Math.floor(wallet.mpesaBalance)].filter((v, i, a) => v > 0 && v <= wallet.mpesaBalance && a.indexOf(v) === i).map(q => (
+                    <button
+                      key={q}
+                      onClick={() => setSendAmount(String(q))}
+                      className={cn(
+                        'rounded-xl py-2 text-xs font-bold border-2 transition-all',
+                        sendAmount === String(q)
+                          ? 'border-green-500 bg-green-50 dark:bg-green-950 text-green-600'
+                          : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400'
+                      )}
+                    >
+                      {q === Math.floor(wallet.mpesaBalance) ? (lang === 'en' ? 'All' : 'Yote') : q.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+
+                {sendError && <p className="text-red-500 text-xs">{sendError}</p>}
+
+                <Button
+                  onClick={handleMpesaSend}
+                  disabled={!sendKes || !sendPhone}
+                  className="w-full h-11 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold"
+                >
+                  📱 {translations[lang].credit.mpesaSendBtn}
+                </Button>
+              </>
+            )}
+          </CardContent>
+        )}
       </Card>
 
       {/* BTC Held */}

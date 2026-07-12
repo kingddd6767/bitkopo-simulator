@@ -241,6 +241,7 @@ export default function Index() {
             onBuy={() => setActiveTab('buy')}
             onGoToSimulator={() => setActiveTab('simulator')}
             onUpdateWallet={updates => updateWallet(updates)}
+            onMpesaSend={handleMpesaSend}
           />
         )}
 
