@@ -35,7 +35,7 @@ export default function Index() {
   const [simulatedDaysAhead, setSimulatedDaysAhead] = useState(0);
   const [simulatedPriceChangePct, setSimulatedPriceChangePct] = useState(0);
 
-  const { data: priceData, isFetching: isPriceFetching, isSuccess: isPriceSettled } = useBtcPrice(priceSourceOverride);
+  const { data: priceData, isFetching: isPriceFetching, isPlaceholderData } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
   // Simulator price change takes precedence over the Settings manual override when active
@@ -44,9 +44,10 @@ export default function Index() {
     : null;
   const btcPriceUsd = simulatorPrice ?? liveBtcPrice;
   const isSimulatorPrice = simulatorPrice !== null;
-  const isPriceLive = priceData?.source === 'utxoracle';
-  // Only show source badge once the fetch has settled — hides the "CACHED" flash on load
-  const priceSource = isPriceFetching && !isPriceSettled ? 'loading' : (priceData?.source ?? 'mock');
+  const isPriceLive = priceData?.source === 'utxoracle' && !isPlaceholderData;
+  // Show 'loading' badge while the first live fetch is in flight (isPlaceholderData=true)
+  // or while a subsequent refetch is happening — never flash 'cached' on startup
+  const priceSource = (isPlaceholderData || isPriceFetching) ? 'loading' : (priceData?.source ?? 'mock');
 
   const lang: Language = wallet.language;
 

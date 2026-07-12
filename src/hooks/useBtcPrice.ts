@@ -109,14 +109,18 @@ async function fetchBtcPriceData(sourceOverride: PriceSourceOverride): Promise<B
 }
 
 export function useBtcPrice(sourceOverride: PriceSourceOverride = 'auto') {
-  // Only use initialData for 'auto' mode — forced sources should always show
-  // the real fetch result, not stale cached data masking a failure
-  const initialData = sourceOverride === 'auto' ? (): BtcPriceData => {
+  // placeholderData gives us a value to display before the first fetch completes
+  // but crucially: the query is still considered "pending" (isFetching=true,
+  // isPlaceholderData=true) until the real fetch lands — so the badge can stay
+  // as 'loading' until we have a genuine result.
+  const placeholderData = sourceOverride === 'auto' ? (): BtcPriceData => {
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as BtcPriceData;
         if (typeof parsed.priceUsd === 'number' && parsed.priceUsd > 1000) {
+          // Keep price value from cache for display, but mark as loading
+          // so the source badge isn't shown until the live fetch confirms
           return { ...parsed, source: 'cached' };
         }
       }
@@ -130,6 +134,6 @@ export function useBtcPrice(sourceOverride: PriceSourceOverride = 'auto') {
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
     refetchInterval: sourceOverride === 'mock' ? false : 5 * 60_000,
-    initialData,
+    placeholderData,
   });
 }
