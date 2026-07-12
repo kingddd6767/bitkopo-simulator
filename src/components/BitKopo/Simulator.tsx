@@ -16,8 +16,8 @@ interface SimulatorProps {
   onSimulatedPriceChangePctChange: (pct: number) => void;
 }
 
-// Preset buttons: negative = drops, positive = gains
-const PRESETS = [-60, -40, -20, 0, 50, 100, 200];
+// Preset buttons — symmetric around 0
+const PRESETS = [-60, -40, -20, 0, 50, 100, 150];
 
 // Time presets in days
 const TIME_PRESETS = [
@@ -34,7 +34,8 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
   const t = translations[lang];
   const s = t.simulator;
 
-  const changePct = simulatedPriceChangePct;
+  // Clamp to new range in case a previously stored value was outside -80..200
+  const changePct = Math.max(-80, Math.min(200, simulatedPriceChangePct));
   const setChangePct = onSimulatedPriceChangePctChange;
 
   const isUp = changePct > 0;
@@ -192,21 +193,37 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
 
           <Slider
             min={-80}
-            max={300}
+            max={200}
             step={5}
             value={[changePct]}
             onValueChange={([v]) => setChangePct(v)}
             className="w-full"
           />
 
-          {/* Tick marks */}
-          <div className="flex justify-between text-[10px] text-gray-400">
-            <span>-80%</span>
-            <span>-40%</span>
-            <span className="text-gray-500 font-semibold">Now</span>
-            <span>+100%</span>
-            <span>+200%</span>
-            <span>+300%</span>
+          {/* Tick marks — positions calculated as % of range (-80 to +200 = span 280)
+              0% sits at 80/280 = 28.6% from left — use absolute positioning so it's accurate */}
+          <div className="relative h-3">
+            {[
+              { label: '-80%', pct: -80 },
+              { label: '-40%', pct: -40 },
+              { label: 'Now',  pct: 0   },
+              { label: '+100%', pct: 100 },
+              { label: '+200%', pct: 200 },
+            ].map(({ label, pct: tickPct }) => {
+              const pos = ((tickPct - (-80)) / (200 - (-80))) * 100;
+              return (
+                <span
+                  key={tickPct}
+                  className={cn(
+                    'absolute text-[10px] -translate-x-1/2',
+                    tickPct === 0 ? 'text-gray-600 dark:text-gray-300 font-semibold' : 'text-gray-400'
+                  )}
+                  style={{ left: `${pos}%` }}
+                >
+                  {label}
+                </span>
+              );
+            })}
           </div>
 
           {/* Quick preset buttons */}
