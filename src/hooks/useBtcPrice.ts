@@ -130,9 +130,9 @@ export function useBtcPrice(sourceOverride: PriceSourceOverride = 'auto') {
   return useQuery({
     queryKey: ['btcPrice', sourceOverride],
     queryFn: () => fetchBtcPriceData(sourceOverride),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchInterval: sourceOverride === 'mock' ? false : 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    refetchInterval: sourceOverride === 'mock' ? false : 5 * 60_000,
     initialData,
   });
 }
