@@ -13,7 +13,7 @@ interface DashboardProps {
   kesRate?: number;
   isPriceLive: boolean;
   isOverridePrice?: boolean;
-  priceSource?: 'utxoracle' | 'cached' | 'mock';
+  priceSource?: 'utxoracle' | 'cached' | 'mock' | 'loading';
   lang: Language;
   onDraw: () => void;
   onRepay: () => void;
@@ -192,6 +192,8 @@ export function Dashboard({
               <span className="w-2 h-2 rounded-full bg-purple-500" />
               <span className="text-[10px] text-purple-600 font-semibold">SIM</span>
             </>
+          ) : priceSource === 'loading' ? (
+            <span className="text-[10px] text-gray-400 animate-pulse">...</span>
           ) : priceSource === 'utxoracle' ? (
             <>
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />

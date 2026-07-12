@@ -34,11 +34,12 @@ export default function Index() {
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
   const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
 
-  const { data: priceData, isFetching: isPriceFetching } = useBtcPrice(priceSourceOverride);
+  const { data: priceData, isFetching: isPriceFetching, isSuccess: isPriceSettled } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
   const btcPriceUsd = overridePrice ?? liveBtcPrice;
-  const isPriceLive = priceData?.source === 'utxoracle';
+  // Only show source badge once the fetch has settled — hides the "CACHED" flash on load
+  const priceSource = isPriceFetching && !isPriceSettled ? 'loading' : (priceData?.source ?? 'mock');
 
   const lang: Language = wallet.language;
 
@@ -153,9 +154,9 @@ export default function Index() {
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
             kesRate={kesRate}
-            isPriceLive={isPriceLive && overridePrice === null && priceData?.source === 'utxoracle'}
+            isPriceLive={isPriceLive && overridePrice === null}
             isOverridePrice={overridePrice !== null}
-            priceSource={priceData?.source ?? 'mock'}
+            priceSource={overridePrice !== null ? 'utxoracle' : priceSource}
             lang={lang}
             onDraw={navigateToCreditDraw}
             onRepay={navigateToCreditRepay}
@@ -210,7 +211,7 @@ export default function Index() {
             onReset={handleReset}
             liveBtcPrice={liveBtcPrice}
             kesRate={kesRate}
-            priceSource={priceData?.source ?? 'mock'}
+            priceSource={priceData?.source ?? 'mock'}  
             priceSourceOverride={priceSourceOverride}
             onPriceSourceOverride={setPriceSourceOverride}
             isPriceFetching={isPriceFetching}
