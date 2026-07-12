@@ -38,6 +38,7 @@ export default function Index() {
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
   const btcPriceUsd = overridePrice ?? liveBtcPrice;
+  const isPriceLive = priceData?.source === 'utxoracle';
   // Only show source badge once the fetch has settled — hides the "CACHED" flash on load
   const priceSource = isPriceFetching && !isPriceSettled ? 'loading' : (priceData?.source ?? 'mock');
 
