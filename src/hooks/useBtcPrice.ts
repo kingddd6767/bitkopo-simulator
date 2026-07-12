@@ -39,11 +39,8 @@ async function tryFetchUtxoOracle(url: string): Promise<{ priceUsd: number; upda
 }
 
 async function fetchUtxoOraclePrice(): Promise<{ priceUsd: number; updatedAt?: string; date?: string }> {
-  // Try direct first — works if node has CORS headers
-  try {
-    return await tryFetchUtxoOracle(UTXORACLE_URL);
-  } catch { /* fall through to proxy */ }
-  // Fall back to CORS proxy
+  // Always use CORS proxy — avoids browser local network permission prompts
+  // for .ts.net Tailscale Funnel domains
   return tryFetchUtxoOracle(`${CORS_PROXY}${encodeURIComponent(UTXORACLE_URL)}`);
 }
 
