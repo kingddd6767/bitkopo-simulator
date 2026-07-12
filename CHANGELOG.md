@@ -5,6 +5,24 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.2.0] — 2026-07-12
+
+### Added
+- **In-app changelog** — "What's New" section in Settings shows recent changes grouped by version
+- **Changelog policy** — future sessions always update CHANGELOG.md and bump version alongside changes
+
+### Changed
+- Repay tab: M-Pesa is now the clear primary option with "✅ Recommended" badge and tagline "Keep your Bitcoin. Pay from income."
+- Repay tab: BTC collateral option moved to second, labelled "Advanced · reduces your BTC"
+- Repay with BTC: context-aware LTV nudge — green at ≤25% LTV ("safest time"), red at >50% ("buffer already low")
+- Repay with BTC: opportunity cost warning shows exactly what those sats would be worth if BTC doubles or triples
+
+### Fixed
+- Version badge in Settings was showing v1.0.0 due to stale build cache — now correctly reads from Vite-injected `__APP_VERSION__`
+- `handleRepayWithBtc` was missing from Index.tsx — "Repay with Bitcoin" button silently did nothing; now fully wired up
+
+---
+
 ## [1.1.0] — 2026-07-12
 
 ### Added

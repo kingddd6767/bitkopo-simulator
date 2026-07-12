@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { WalletState, resetWalletState } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,52 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+
+// In-app changelog — keep in sync with CHANGELOG.md
+const CHANGELOG: { version: string; date: string; items: string[] }[] = [
+  {
+    version: '1.2.0',
+    date: '2026-07-12',
+    items: [
+      'M-Pesa is now the clear recommended repay method',
+      'BTC collateral repay labelled "Advanced" with opportunity cost warning',
+      'Context-aware LTV nudge when repaying with BTC (green ≤25%, red >50%)',
+      '"Repay with Bitcoin" now correctly reduces your loan and BTC balance',
+      'In-app changelog added (you\'re reading it!)',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-07-12',
+    items: [
+      'Simulator now covers price going UP (+300%) as well as down',
+      'Upside panel shows BTC value gain, LTV drop, and extra credit unlocked',
+      '7 quick presets: -60% -40% -20% Now +50% +100% +200%',
+    ],
+  },
+  {
+    version: '1.0.1',
+    date: '2026-07-12',
+    items: [
+      'Price source switcher in Settings (Auto / On-Chain / Cached / Mock)',
+      'Version badge in Settings About section',
+      'Fixed: CACHED badge flash on app load suppressed',
+      'Fixed: UTXOracle always fetched via CORS proxy',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-06-25',
+    items: [
+      'Initial release: Buy, Credit, Simulator, Education, Settings tabs',
+      'Live BTC price from UTXOracle on-chain feed',
+      'Live KES/USD rate from open.er-api.com',
+      'LTV alerts: low LTV repay nudge + high LTV info banner',
+      'English + Swahili language support',
+      'No liquidation — ever',
+    ],
+  },
+];
 
 export type PriceSourceOverride = 'auto' | 'mock' | 'cached' | 'utxoracle';
 
@@ -272,7 +318,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.2.0')}
               </Badge>
             </div>
           </div>
@@ -283,6 +329,9 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
           </div>
         </CardContent>
       </Card>
+
+      {/* Changelog */}
+      <ChangelogSection lang={lang} />
 
       {/* Reset */}
       <Card className="rounded-2xl border-red-200 dark:border-red-800">
@@ -309,5 +358,54 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
         </a>
       </div>
     </div>
+  );
+}
+
+function ChangelogSection({ lang }: { lang: Language }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? CHANGELOG : CHANGELOG.slice(0, 1);
+
+  return (
+    <Card className="rounded-2xl">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-sm font-semibold">
+            📋 {lang === 'en' ? "What's New" : 'Nini Kipya'}
+          </Label>
+          <button
+            onClick={() => setExpanded(v => !v)}
+            className="text-xs text-orange-500 hover:text-orange-400 font-semibold"
+          >
+            {expanded
+              ? (lang === 'en' ? 'Show less ▲' : 'Onyesha kidogo ▲')
+              : (lang === 'en' ? 'Full history ▼' : 'Historia yote ▼')}
+          </button>
+        </div>
+
+        {visible.map((entry, i) => (
+          <div key={entry.version} className={i > 0 ? 'border-t border-gray-100 dark:border-gray-800 pt-3' : ''}>
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant="outline" className="font-mono text-xs px-2 py-0.5">
+                v{entry.version}
+              </Badge>
+              <span className="text-[10px] text-gray-400">{entry.date}</span>
+              {i === 0 && (
+                <Badge className="bg-orange-500 hover:bg-orange-500 text-white text-[10px] px-1.5 py-0">
+                  {lang === 'en' ? 'Latest' : 'Mpya'}
+                </Badge>
+              )}
+            </div>
+            <ul className="space-y-1">
+              {entry.items.map((item, j) => (
+                <li key={j} className="text-xs text-gray-600 dark:text-gray-400 flex gap-2">
+                  <span className="text-orange-400 flex-shrink-0">•</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
