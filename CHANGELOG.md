@@ -5,116 +5,38 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
-## [1.6.0] — 2026-07-12
-
-### Removed
-- **Settings price override slider** — removed the duplicate "Simulate BTC Price" slider from Settings; the Simulator tab is the single source of truth for price simulation
-- `overridePrice` state fully removed from Index.tsx
-
-### Changed
-- Settings now shows a "Simulate price & time" card with an **Open Simulator** button that navigates directly to the Simulator tab
-- Price simulation is now one place, one slider, one system — no more two competing overrides
-
----
-
-## [1.5.0] — 2026-07-12
-
-### Fixed
-- Simulator price change now actually affects the Dashboard — LTV meter, credit available, BTC value, and all alerts update live as you drag the price slider
-- Simulator receives `liveBtcPrice` as its baseline (not already-overridden price) so the % change always applies cleanly to the real price
-- Price chip on Dashboard shows the change percentage (e.g. `+100%` in green, `-40%` in red) when Simulator price is active, not just "SIM"
-
-### Changed
-- `simulatedPriceChangePct` lifted from local Simulator state to global Index.tsx state, so it persists when switching tabs
-- Demo reset now also resets the simulated price change back to 0%
-
----
-
-## [1.4.0] — 2026-07-12
-
-### Added
-- **Time Fast-Forward slider** in Simulator tab — drag 0 to 2 years ahead; quick presets: Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr
-- **Global demo clock** — `simulatedDaysAhead` is app-level state; shifts perceived "now" for all alert calculations across the whole app
-- **Persistent time chip on Dashboard** — purple "⏩ 3mo ahead — demo clock is fast-forwarded" banner when time is shifted; tapping it navigates to Simulator to adjust
-- **"Now" resets on demo reset** — `simulatedDaysAhead` resets to 0 when user resets demo data
-
-### Changed
-- `getLowLtvAlertType`, `daysSinceLastPurchase`, `daysSinceLoanDrawn` helpers now accept optional `nowMs` parameter so simulated time is injected cleanly
-
----
-
-## [1.3.0] — 2026-07-12
-
-### Added
-- **BTC purchase history** — every buy and simulated deposit is now recorded in `btcPurchaseHistory[]` on the wallet (timestamp + sats)
-- **Loan drawn timestamp** — `loanDrawnAt` records when the loan was first taken; cleared automatically when fully repaid
-- **Smart alert logic** — `getLowLtvAlertType()` distinguishes between two low-LTV scenarios:
-  - **Repay nudge** (green): held BTC for 30+ days AND loan is 14+ days old — genuinely a good time to pay down
-  - **Buy more nudge** (orange): recently bought BTC or fresh loan — savings mode, not repay mode
-- **"Keep stacking" alert** — new orange banner when LTV is low but user is in savings mode: "Your LTV is low — keep stacking! Consider buying more Bitcoin."
-
-### Changed
-- `localStorage` key bumped to `v3` to clear stale state after wallet shape change
-- Alert system no longer incorrectly tells new buyers to repay their loan
-
-### Fixed
-- Alert was firing immediately after buying BTC even with no meaningful loan history, suggesting repayment when the user was clearly in savings mode
-
----
-
-## [1.2.0] — 2026-07-12
-
-### Added
-- **In-app changelog** — "What's New" section in Settings shows recent changes grouped by version
-- **Changelog policy** — future sessions always update CHANGELOG.md and bump version alongside changes
-
-### Changed
-- Repay tab: M-Pesa is now the clear primary option with "✅ Recommended" badge and tagline "Keep your Bitcoin. Pay from income."
-- Repay tab: BTC collateral option moved to second, labelled "Advanced · reduces your BTC"
-- Repay with BTC: context-aware LTV nudge — green at ≤25% LTV ("safest time"), red at >50% ("buffer already low")
-- Repay with BTC: opportunity cost warning shows exactly what those sats would be worth if BTC doubles or triples
-
-### Fixed
-- Version badge in Settings was showing v1.0.0 due to stale build cache — now correctly reads from Vite-injected `__APP_VERSION__`
-- `handleRepayWithBtc` was missing from Index.tsx — "Repay with Bitcoin" button silently did nothing; now fully wired up
-
----
-
 ## [1.1.0] — 2026-07-12
 
 ### Added
-- **Simulator: price going up** — slider now covers -80% to +300% (was 0 to -80% only)
-- **Simulator: upside panel** — when price rises, shows BTC value gain, LTV drop, and extra credit unlocked
-- **Simulator: HODL message** — explains that holding Bitcoin grows your collateral and credit line automatically
-- **Simulator: 7 quick presets** — `-60%` `-40%` `-20%` `Now` `+50%` `+100%` `+200%`
-- **Repay: opportunity cost warning** — when repaying with BTC collateral, shows current KES value of those sats plus what they'd be worth if BTC doubles or triples
-- **Repay: M-Pesa as primary** — M-Pesa button is now full-width, listed first, with a "✅ Recommended" badge and tagline "Keep your Bitcoin. Pay from income."
-- **Repay: BTC labelled "Advanced"** — second option clearly marked "Advanced · reduces your BTC"
-- **Repay: context-aware LTV nudge** — green nudge at ≤25% LTV ("safest time to use collateral"), red warning at >50% LTV ("buffer already low")
-- **Repay with BTC fully wired** — `handleRepayWithBtc` in Index.tsx now correctly deducts sats and reduces loan (interest-first, then principal); was previously missing
-- **AGENTS.md context log** — project context, architecture, design decisions and known quirks written to AGENTS.md so future AI sessions never lose context
-- **CHANGELOG.md** — this file; changelog policy added to AGENTS.md so future sessions always update it
+- **Simulator: price going up AND down** — slider covers -80% to +200% (was drop-only); price change now feeds through to Dashboard live — LTV, credit, BTC value all update as you drag
+- **Simulator: upside panel** — when price rises, shows BTC value gain, LTV drop, and extra credit unlocked with HODL message
+- **Simulator: time fast-forward** — drag 0 to 2 years ahead (presets: Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr); global demo clock shifts alert calculations app-wide
+- **Simulator: quick presets** — `-60%` `-40%` `-20%` `Now` `+50%` `+100%` `+150%`
+- **Dashboard: persistent time chip** — purple "⏩ 3mo ahead" banner when demo clock is shifted; taps through to Simulator
+- **Smart alerts** — app tracks BTC purchase history and loan draw date; repay nudge only fires after 30+ days holding and 14+ days with a loan
+- **"Keep stacking" alert** — orange banner shown instead of repay nudge when user recently bought BTC or loan is fresh
+- **Repay: opportunity cost warning** — when repaying with BTC, shows what those sats would be worth if BTC doubles or triples
+- **Repay: M-Pesa as primary** — full-width "✅ Recommended" button; BTC option labelled "Advanced · reduces your BTC"
+- **Repay: context-aware LTV nudge** — green at ≤25% LTV ("safest time"), red at >50% ("buffer already low")
+- **Repay with BTC fully wired** — was silently broken; now correctly deducts sats and reduces loan interest-first then principal
+- **Price source switcher** in Settings — Auto / On-Chain / Cached / Mock
+- **In-app changelog** — "What's New" section in Settings
+- **CHANGELOG.md + AGENTS.md context log** — full project history and AI session continuity
 
 ### Changed
-- Simulator header icon and colour changes dynamically: 📉 red (price down) / 📊 grey (no change) / 📈 green (price up)
-- Simulator liquidation comparison (Firefish/Binance) only shown when price is falling — not shown on upside view
 - Simulator title changed from "Price Drop Simulator" to "Price Simulator"
-
----
-
-## [1.0.1] — 2026-07-12
-
-### Added
-- **Price source switcher** in Settings — choose Auto / On-Chain / Cached / Mock; active source displayed with status and last-updated time
-- **Version badge** in Settings About section — reads from `__APP_VERSION__` injected by Vite
+- Simulator liquidation comparison only shown when price is falling, not on upside view
+- Simulator header icon changes dynamically: 📉 / 📊 / 📈
+- Simulator price slider tick marks now accurately positioned (0% = "Now" sits at correct position on track)
+- Settings price override slider removed — Simulator is the single place for price simulation; Settings has an "Open Simulator" button instead
+- `localStorage` key bumped to `v3` after wallet shape change (added `btcPurchaseHistory`, `loanDrawnAt`)
 
 ### Fixed
-- Forced price source override was being masked by stale `initialData` from localStorage cache
-- CACHED badge would flash briefly on every page load before the live fetch settled — now suppressed until fetch completes
-- Price refetch interval increased from 60s to 5 minutes to avoid hammering UTXOracle
-- UTXOracle always fetched via CORS proxy (previously tried direct first, causing browser permission prompts for Tailscale Funnel domains)
-- Restored missing `isPriceLive` variable that was accidentally dropped in a refactor
-- `__APP_VERSION__` guarded with `typeof` check to prevent crash in preview environments where Vite define injection doesn't run
+- "Repay with Bitcoin" button did nothing (handler was never wired up in Index.tsx)
+- Price badge showed "CACHED" on every startup — switched from `initialData` to `placeholderData` so badge stays as `...` until live fetch completes, then shows "ON-CHAIN"
+- Version badge showed v1.0.0 — now correctly reads `__APP_VERSION__` from Vite
+- Settings tab crashed with "Slider is not defined" after accidental import removal
+- Alert incorrectly told new BTC buyers to repay their loan
 
 ---
 

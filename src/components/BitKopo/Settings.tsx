@@ -11,70 +11,19 @@ import { Badge } from '@/components/ui/badge';
 // In-app changelog — keep in sync with CHANGELOG.md
 const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '1.6.0',
-    date: '2026-07-12',
-    items: [
-      'Removed duplicate price slider from Settings — Simulator is now the one place for price simulation',
-      'Settings now has an "Open Simulator" button linking directly to the Simulator tab',
-    ],
-  },
-  {
-    version: '1.5.0',
-    date: '2026-07-12',
-    items: [
-      'Simulator price now affects Dashboard — LTV, credit, BTC value all update live',
-      'Price chip shows the % change (+100%, -40%) when Simulator is active',
-      'Simulated price persists when switching tabs',
-    ],
-  },
-  {
-    version: '1.4.0',
-    date: '2026-07-12',
-    items: [
-      'Time Fast-Forward in Simulator: drag 0–2 years to simulate holding time',
-      'Quick presets: Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr',
-      'Persistent purple time chip on Dashboard when clock is shifted',
-      'Alerts now respond to simulated time — see repay nudge after 1mo!',
-    ],
-  },
-  {
-    version: '1.3.0',
-    date: '2026-07-12',
-    items: [
-      'Smart alerts: app now checks your purchase history before suggesting repayment',
-      'If you recently bought BTC, you\'ll see "Keep stacking!" instead of "Repay"',
-      'Repay nudge only shown after 30+ days of holding and 14+ days with a loan',
-      'BTC purchase history and loan draw date now tracked in wallet',
-    ],
-  },
-  {
-    version: '1.2.0',
-    date: '2026-07-12',
-    items: [
-      'M-Pesa is now the clear recommended repay method',
-      'BTC collateral repay labelled "Advanced" with opportunity cost warning',
-      'Context-aware LTV nudge when repaying with BTC (green ≤25%, red >50%)',
-      '"Repay with Bitcoin" now correctly reduces your loan and BTC balance',
-      'In-app changelog added (you\'re reading it!)',
-    ],
-  },
-  {
     version: '1.1.0',
     date: '2026-07-12',
     items: [
-      'Simulator now covers price going UP (+300%) as well as down',
-      'Upside panel shows BTC value gain, LTV drop, and extra credit unlocked',
-      '7 quick presets: -60% -40% -20% Now +50% +100% +200%',
-    ],
-  },
-  {
-    version: '1.0.1',
-    date: '2026-07-12',
-    items: [
-      'Price source switcher in Settings (Auto / On-Chain / Cached / Mock)',
-      'Version badge in Settings About section',
-      'Fixed: CACHED badge flash on app load suppressed',
-      'Fixed: UTXOracle always fetched via CORS proxy',
+      'Simulator: price up & down (-80% to +200%), feeds through to Dashboard live',
+      'Simulator: time fast-forward up to 2 years (Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr)',
+      'Smart alerts: repay nudge only after 30+ days holding and 14+ days with a loan',
+      '"Keep stacking!" alert shown instead of repay nudge when you recently bought BTC',
+      'Repay: M-Pesa is now the recommended option; BTC labelled "Advanced"',
+      'Repay with BTC: shows opportunity cost (what those sats could be worth if BTC 2× or 3×)',
+      'Fixed: "Repay with Bitcoin" was silently broken — now correctly reduces loan and BTC',
+      'Fixed: price badge showed "CACHED" on startup — now shows "..." then "ON-CHAIN"',
+      'Price source switcher added to Settings (Auto / On-Chain / Cached / Mock)',
+      'In-app changelog added (you\'re reading it!)',
     ],
   },
   {
@@ -307,7 +256,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.6.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0')}
               </Badge>
             </div>
           </div>
