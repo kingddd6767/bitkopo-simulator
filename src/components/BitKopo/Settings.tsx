@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { WalletState, resetWalletState } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
