@@ -432,11 +432,24 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                     </div>
                   )}
 
-                  <div className="bg-yellow-50 dark:bg-yellow-950 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-300">
-                    ⚠️ {lang === 'en'
-                      ? 'This uses your Bitcoin as payment. Your BTC balance will decrease. Only do this if you cannot repay with M-Pesa — holding Bitcoin is the goal!'
-                      : 'Hii inatumia Bitcoin yako kama malipo. Salio lako la BTC litapungua. Fanya hivi tu kama huwezi kulipa na M-Pesa — kushikilia Bitcoin ndilo lengo!'}
+                  {/* Static last-resort warning */}
+                  <div className="bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-300 space-y-1">
+                    <p className="font-bold">{c.repayBtcWarningTitle}</p>
+                    <p className="leading-relaxed">{c.repayBtcWarningBody}</p>
+                    <p className="font-semibold text-yellow-900 dark:text-yellow-200 mt-1">{c.repayBtcAdvice}</p>
                   </div>
+
+                  {/* Dynamic opportunity cost — shown once user enters an amount */}
+                  {repayBtcSats > 0 && (
+                    <div className="bg-orange-50 dark:bg-orange-950 border border-orange-300 dark:border-orange-700 rounded-xl p-3 text-xs text-orange-800 dark:text-orange-200 leading-relaxed">
+                      💡 {c.repayBtcOpportunityCost(
+                        formatSats(repayBtcSats),
+                        formatKes(repayBtcValueKes),
+                        formatKes(repayBtcValueKes * 2),
+                        formatKes(repayBtcValueKes * 3),
+                      )}
+                    </div>
+                  )}
 
                   {repayBtcError && <p className="text-red-500 text-sm">{repayBtcError}</p>}
 

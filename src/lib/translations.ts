@@ -113,6 +113,11 @@ export const translations = {
       minDraw: 'Minimum draw: KSh 1',
       receipt: 'M-Pesa Receipt',
       receiptRef: 'Reference',
+      repayBtcWarningTitle: '⚠️ Last Resort Only',
+      repayBtcWarningBody: 'This permanently reduces your Bitcoin. Every sat you burn today could be worth far more tomorrow — Bitcoin has historically 10× in price over 4-year cycles.',
+      repayBtcOpportunityCost: (sats: string, currentKes: string, doubleKes: string, tripleKes: string) =>
+        `Those ${sats} sats are worth KSh ${currentKes} today. If BTC doubles: KSh ${doubleKes}. If BTC triples: KSh ${tripleKes}. Are you sure you can't repay with M-Pesa instead?`,
+      repayBtcAdvice: 'Hold the Bitcoin. Pay from income.',
     },
 
     // Simulator
@@ -325,6 +330,11 @@ export const translations = {
       minDraw: 'Kuchora kwa chini: KSh 1',
       receipt: 'Risiti ya M-Pesa',
       receiptRef: 'Kumbukumbu',
+      repayBtcWarningTitle: '⚠️ Njia ya Mwisho Tu',
+      repayBtcWarningBody: 'Hii inapunguza Bitcoin yako milele. Kila sat unayoichoma leo inaweza kuwa na thamani zaidi kesho — Bitcoin imeongezeka mara 10 kwa bei katika mizunguko ya miaka 4.',
+      repayBtcOpportunityCost: (sats: string, currentKes: string, doubleKes: string, tripleKes: string) =>
+        `Sats ${sats} hizo zina thamani ya KSh ${currentKes} leo. BTC ikiongezeka mara mbili: KSh ${doubleKes}. BTC ikiongezeka mara tatu: KSh ${tripleKes}. Una uhakika huwezi kulipa na M-Pesa badala yake?`,
+      repayBtcAdvice: 'Shikilia Bitcoin. Lipa kutoka mapato.',
     },
 
     simulator: {
