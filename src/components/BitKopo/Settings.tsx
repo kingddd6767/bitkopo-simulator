@@ -267,13 +267,18 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
             <div className="text-4xl mb-2">₿</div>
             <div className="text-xl font-black text-orange-500">BitKopo</div>
             <div className="text-xs text-gray-500 mt-1">{t.appTagline}</div>
-            <Badge className="mt-2 bg-green-600 hover:bg-green-600 text-white">
-              🔒 {t.noLiquidation}
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mt-2">
+              <Badge className="bg-green-600 hover:bg-green-600 text-white">
+                🔒 {t.noLiquidation}
+              </Badge>
+              <Badge variant="outline" className="font-mono text-xs">
+                v{__APP_VERSION__}
+              </Badge>
+            </div>
           </div>
           <div className="text-xs text-gray-400 text-center space-y-0.5">
             <p>{lang === 'en' ? 'Demo Mode — All balances are simulated' : 'Hali ya Demo — Salio zote zimeigizwa'}</p>
-            <p>{lang === 'en' ? 'Interest: 15% per year (1 sec = 1 day in demo)' : 'Riba: 15% kwa mwaka (1 sekunde = siku 1 katika demo)'}</p>
+            <p>{lang === 'en' ? 'Interest: 15% per year' : 'Riba: 15% kwa mwaka'}</p>
             <p>{lang === 'en' ? 'Max loan: KSh 100,000 · Max LTV: 80%' : 'Mkopo wa juu: KSh 100,000 · LTV ya juu: 80%'}</p>
           </div>
         </CardContent>
