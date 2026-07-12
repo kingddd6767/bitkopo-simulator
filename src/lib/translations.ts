@@ -113,11 +113,16 @@ export const translations = {
       minDraw: 'Minimum draw: KSh 1',
       receipt: 'M-Pesa Receipt',
       receiptRef: 'Reference',
+      repayMpesaRecommended: '✅ Recommended',
+      repayMpesaTagline: 'Keep your Bitcoin. Pay from income.',
+      repayBtcTagline: 'Advanced · reduces your BTC',
       repayBtcWarningTitle: '⚠️ Last Resort Only',
       repayBtcWarningBody: 'This permanently reduces your Bitcoin. Every sat you burn today could be worth far more tomorrow — Bitcoin has historically 10× in price over 4-year cycles.',
       repayBtcOpportunityCost: (sats: string, currentKes: string, doubleKes: string, tripleKes: string) =>
         `Those ${sats} sats are worth KSh ${currentKes} today. If BTC doubles: KSh ${doubleKes}. If BTC triples: KSh ${tripleKes}. Are you sure you can't repay with M-Pesa instead?`,
       repayBtcAdvice: 'Hold the Bitcoin. Pay from income.',
+      repayBtcLowLtvOk: (ltv: string) => `Your LTV is ${ltv} — this is the safest time to use BTC collateral. Your Bitcoin is well over-collateralised and the loan is small relative to what you hold.`,
+      repayBtcHighLtvWarn: 'Your LTV is already high. Using collateral now further reduces your safety buffer.',
     },
 
     // Simulator
@@ -338,11 +343,16 @@ export const translations = {
       minDraw: 'Kuchora kwa chini: KSh 1',
       receipt: 'Risiti ya M-Pesa',
       receiptRef: 'Kumbukumbu',
+      repayMpesaRecommended: '✅ Inayopendekezwa',
+      repayMpesaTagline: 'Shikilia Bitcoin yako. Lipa kutoka mapato.',
+      repayBtcTagline: 'Hali ya juu · inapunguza BTC yako',
       repayBtcWarningTitle: '⚠️ Njia ya Mwisho Tu',
       repayBtcWarningBody: 'Hii inapunguza Bitcoin yako milele. Kila sat unayoichoma leo inaweza kuwa na thamani zaidi kesho — Bitcoin imeongezeka mara 10 kwa bei katika mizunguko ya miaka 4.',
       repayBtcOpportunityCost: (sats: string, currentKes: string, doubleKes: string, tripleKes: string) =>
         `Sats ${sats} hizo zina thamani ya KSh ${currentKes} leo. BTC ikiongezeka mara mbili: KSh ${doubleKes}. BTC ikiongezeka mara tatu: KSh ${tripleKes}. Una uhakika huwezi kulipa na M-Pesa badala yake?`,
       repayBtcAdvice: 'Shikilia Bitcoin. Lipa kutoka mapato.',
+      repayBtcLowLtvOk: (ltv: string) => `LTV yako ni ${ltv} — hii ndiyo wakati salama zaidi kutumia dhamana ya BTC. Bitcoin yako ina thamani zaidi ya mkopo na mkopo ni mdogo.`,
+      repayBtcHighLtvWarn: 'LTV yako tayari ni ya juu. Kutumia dhamana sasa kunapunguza zaidi akiba yako ya usalama.',
     },
 
     simulator: {

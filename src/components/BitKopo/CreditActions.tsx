@@ -282,29 +282,54 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                 </div>
               </div>
 
-              {/* Repay mode toggle */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* Repay mode toggle — M-Pesa is primary/recommended */}
+              <div className="space-y-2">
+                {/* M-Pesa — primary, recommended */}
                 <button
                   onClick={() => { setRepayMode('mpesa'); setRepayError(''); setRepayBtcError(''); setRepayReceipt(null); setRepayBtcReceipt(null); }}
                   className={cn(
-                    'rounded-xl py-2.5 text-xs font-bold border-2 transition-all flex items-center justify-center gap-1.5',
+                    'w-full rounded-xl px-4 py-3 text-sm font-bold border-2 transition-all flex items-center justify-between',
                     repayMode === 'mpesa'
-                      ? 'border-green-500 bg-green-50 dark:bg-green-950 text-green-700'
-                      : 'border-gray-200 dark:border-gray-700 text-gray-500'
+                      ? 'border-green-500 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300'
+                      : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-green-300'
                   )}
                 >
-                  📱 {lang === 'en' ? 'Repay with M-Pesa' : 'Lipa na M-Pesa'}
+                  <span>📱 {lang === 'en' ? 'Repay with M-Pesa' : 'Lipa na M-Pesa'}</span>
+                  <span className={cn(
+                    'text-[10px] font-semibold px-2 py-0.5 rounded-full',
+                    repayMode === 'mpesa'
+                      ? 'bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-500'
+                  )}>
+                    {c.repayMpesaRecommended}
+                  </span>
                 </button>
+                <p className={cn(
+                  'text-xs px-1 transition-all',
+                  repayMode === 'mpesa' ? 'text-green-700 dark:text-green-400 font-medium' : 'text-gray-400'
+                )}>
+                  {c.repayMpesaTagline}
+                </p>
+
+                {/* BTC collateral — secondary, advanced */}
                 <button
                   onClick={() => { setRepayMode('btc'); setRepayError(''); setRepayBtcError(''); setRepayReceipt(null); setRepayBtcReceipt(null); }}
                   className={cn(
-                    'rounded-xl py-2.5 text-xs font-bold border-2 transition-all flex items-center justify-center gap-1.5',
+                    'w-full rounded-xl px-4 py-3 text-sm font-bold border-2 transition-all flex items-center justify-between',
                     repayMode === 'btc'
-                      ? 'border-orange-500 bg-orange-50 dark:bg-orange-950 text-orange-700'
-                      : 'border-gray-200 dark:border-gray-700 text-gray-500'
+                      ? 'border-orange-500 bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-300'
+                      : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-orange-300'
                   )}
                 >
-                  ₿ {lang === 'en' ? 'Repay with Bitcoin' : 'Lipa na Bitcoin'}
+                  <span>₿ {lang === 'en' ? 'Repay with Bitcoin' : 'Lipa na Bitcoin'}</span>
+                  <span className={cn(
+                    'text-[10px] font-semibold px-2 py-0.5 rounded-full',
+                    repayMode === 'btc'
+                      ? 'bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-500'
+                  )}>
+                    {c.repayBtcTagline}
+                  </span>
                 </button>
               </div>
 
@@ -431,6 +456,17 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                       </div>
                     </div>
                   )}
+
+                  {/* Context-aware LTV nudge */}
+                  {ltv > 0 && ltv <= 0.25 ? (
+                    <div className="bg-green-50 dark:bg-green-950 border border-green-300 dark:border-green-700 rounded-xl p-3 text-xs text-green-800 dark:text-green-200 leading-relaxed">
+                      🟢 {c.repayBtcLowLtvOk(formatLtv(ltv))}
+                    </div>
+                  ) : ltv > 0.50 ? (
+                    <div className="bg-red-50 dark:bg-red-950 border border-red-300 dark:border-red-700 rounded-xl p-3 text-xs text-red-800 dark:text-red-200 leading-relaxed">
+                      🔴 {c.repayBtcHighLtvWarn}
+                    </div>
+                  ) : null}
 
                   {/* Static last-resort warning */}
                   <div className="bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-300 space-y-1">
