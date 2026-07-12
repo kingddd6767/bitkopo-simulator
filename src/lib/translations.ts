@@ -28,7 +28,7 @@ export const translations = {
     // Nav
     nav: {
       dashboard: 'Dashboard',
-      buy: 'Buy BTC',
+      buy: 'Bitcoin',
       credit: 'Credit',
       education: 'Learn',
       settings: 'Settings',
@@ -71,7 +71,7 @@ export const translations = {
 
     // Buy BTC
     buy: {
-      title: 'Buy Bitcoin',
+      title: 'Bitcoin',
       subtitle: 'Use your M-Pesa balance to buy Bitcoin',
       amountLabel: 'Amount (KES)',
       amountPlaceholder: 'Enter KES amount',
@@ -274,9 +274,9 @@ export const translations = {
 
     nav: {
       dashboard: 'Dashibodi',
-      buy: 'Nunua BTC',
+      buy: 'Bitcoin',
       credit: 'Mkopo',
-      education: 'Jifunze',
+      education: 'Jifunza',
       settings: 'Mipangilio',
     },
 
@@ -312,7 +312,7 @@ export const translations = {
     },
 
     buy: {
-      title: 'Nunua Bitcoin',
+      title: 'Bitcoin',
       subtitle: 'Tumia salio lako la M-Pesa kununua Bitcoin',
       amountLabel: 'Kiasi (KES)',
       amountPlaceholder: 'Ingiza kiasi cha KES',

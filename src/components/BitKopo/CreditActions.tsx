@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
   WalletState, formatKes, formatBtc, formatSats, formatLtv,
-  satsToKes, calculateLtv, maxBorrowKes, kesToSats, satsToBtc,
-  getLtvStatus, generateMpesaRef, generateBtcAddress, generateLightningInvoice,
+  satsToKes, calculateLtv, maxBorrowKes,
+  getLtvStatus, generateMpesaRef,
   MAX_LOAN_KES, MIN_DRAW_KES, SATS_PER_BTC, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES,
 } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,24 +21,19 @@ interface CreditActionsProps {
   onDraw: (kesAmount: number) => void;
   onRepay: (kesAmount: number) => void;
   onRepayWithBtc: (sats: number) => void;
-  onWithdraw: (sats: number, destination: string) => void;
   defaultTab?: string;
 }
 
-export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onRepayWithBtc, onWithdraw, defaultTab }: CreditActionsProps) {
+export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onRepayWithBtc, defaultTab }: CreditActionsProps) {
   const t = translations[lang];
   const c = t.credit;
 
   const [drawAmount, setDrawAmount] = useState('');
   const [repayAmount, setRepayAmount] = useState('');
-  const [withdrawBtc, setWithdrawBtc] = useState('');
-  const [destination, setDestination] = useState('');
   const [drawError, setDrawError] = useState('');
   const [repayError, setRepayError] = useState('');
-  const [withdrawError, setWithdrawError] = useState('');
   const [drawReceipt, setDrawReceipt] = useState<{ ref: string; amount: string } | null>(null);
   const [repayReceipt, setRepayReceipt] = useState<{ ref: string; amount: string } | null>(null);
-  const [withdrawReceipt, setWithdrawReceipt] = useState<{ sats: string } | null>(null);
   const [repayBtcAmount, setRepayBtcAmount] = useState('');
   const [repayBtcError, setRepayBtcError] = useState('');
   const [repayBtcReceipt, setRepayBtcReceipt] = useState<{ sats: string; kes: string } | null>(null);
@@ -102,28 +97,6 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
     setRepayBtcAmount('');
   }
 
-  // Withdraw BTC
-  const withdrawSats = Math.floor((parseFloat(withdrawBtc) || 0) * SATS_PER_BTC);
-  const btcAfterWithdraw = wallet.btcSats - withdrawSats;
-  const newLtvAfterWithdraw = btcAfterWithdraw > 0
-    ? calculateLtv(totalLoan, btcAfterWithdraw, btcPriceUsd, kesRate)
-    : totalLoan > 0 ? 999 : 0;
-
-  function handleWithdraw() {
-    setWithdrawError('');
-    if (withdrawSats <= 0) { setWithdrawError(lang === 'en' ? 'Enter a BTC amount' : 'Ingiza kiasi cha BTC'); return; }
-    if (withdrawSats > wallet.btcSats) { setWithdrawError(lang === 'en' ? 'Not enough Bitcoin' : 'Bitcoin haitoshi'); return; }
-    if (!destination) { setWithdrawError(lang === 'en' ? 'Enter an address or invoice' : 'Ingiza anwani au ankara'); return; }
-    if (newLtvAfterWithdraw > 0.80 && totalLoan > 0) { setWithdrawError(c.ltvWithdrawBlocked); return; }
-    setWithdrawReceipt({ sats: formatSats(withdrawSats) });
-    onWithdraw(withdrawSats, destination);
-    setWithdrawBtc('');
-    setDestination('');
-  }
-
-  const fakeAddress = generateBtcAddress();
-  const fakeLnInvoice = generateLightningInvoice();
-
   const quickDrawAmounts = [1000, 5000, 10000, Math.floor(creditAvailable * 0.5)].filter(a => a > 0 && a <= creditAvailable);
   const quickRepayAmounts = [Math.floor(totalLoan * 0.25), Math.floor(totalLoan * 0.5), Math.ceil(totalLoan)].filter(a => a > 0 && a <= wallet.mpesaBalance);
 
@@ -168,10 +141,9 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
       )}
 
       <Tabs defaultValue={defaultTab ?? 'draw'} className="w-full">
-        <TabsList className="grid grid-cols-3 w-full rounded-xl mb-4">
+        <TabsList className="grid grid-cols-2 w-full rounded-xl mb-4">
           <TabsTrigger value="draw" className="rounded-lg text-xs font-bold">💸 {t.dashboard.drawKes}</TabsTrigger>
           <TabsTrigger value="repay" className="rounded-lg text-xs font-bold">💰 {t.dashboard.repay}</TabsTrigger>
-          <TabsTrigger value="withdraw" className="rounded-lg text-xs font-bold">⬆️ {t.dashboard.withdrawBtc}</TabsTrigger>
         </TabsList>
 
         {/* DRAW TAB */}
@@ -513,107 +485,6 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
           </Card>
         </TabsContent>
 
-        {/* WITHDRAW BTC TAB */}
-        <TabsContent value="withdraw">
-          <Card className="rounded-2xl">
-            <CardContent className="p-4 space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="text-2xl">⬆️</div>
-                <h3 className="font-bold">{c.withdrawBtcTitle}</h3>
-              </div>
-
-              <div className="bg-orange-50 dark:bg-orange-950 rounded-xl p-3 text-sm space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">{t.dashboard.btcHeld}</span>
-                  <span className="font-bold">{formatBtc(wallet.btcSats)} ₿</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Sats</span>
-                  <span className="font-bold">{formatSats(wallet.btcSats)} sats</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>{c.btcAmountLabel}</Label>
-                <Input
-                  type="number"
-                  placeholder={c.btcAmountPlaceholder}
-                  value={withdrawBtc}
-                  onChange={e => { setWithdrawBtc(e.target.value); setWithdrawError(''); setWithdrawReceipt(null); }}
-                  className="rounded-xl h-12 text-lg font-mono"
-                  step="0.00000001"
-                />
-                {withdrawSats > 0 && (
-                  <p className="text-xs text-gray-500">{formatSats(withdrawSats)} sats</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>{c.addressLabel}</Label>
-                <Input
-                  placeholder={c.addressPlaceholder}
-                  value={destination}
-                  onChange={e => { setDestination(e.target.value); setWithdrawError(''); }}
-                  className="rounded-xl h-12 text-sm font-mono"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setDestination(fakeAddress)}
-                    className="text-xs text-blue-500 hover:text-blue-400 text-left truncate"
-                  >
-                    ⛓️ Use demo address
-                  </button>
-                  <button
-                    onClick={() => setDestination(fakeLnInvoice)}
-                    className="text-xs text-purple-500 hover:text-purple-400 text-left truncate"
-                  >
-                    ⚡ Use demo invoice
-                  </button>
-                </div>
-              </div>
-
-              {withdrawSats > 0 && btcAfterWithdraw >= 0 && (
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">{lang === 'en' ? 'BTC remaining' : 'BTC inayobaki'}</span>
-                    <span className="font-bold">{formatBtc(btcAfterWithdraw)} ₿</span>
-                  </div>
-                  {totalLoan > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">{lang === 'en' ? 'New LTV' : 'LTV mpya'}</span>
-                      <span className={cn(
-                        'font-bold',
-                        newLtvAfterWithdraw < 0.5 ? 'text-green-600' :
-                        newLtvAfterWithdraw < 0.7 ? 'text-yellow-600' :
-                        newLtvAfterWithdraw < 0.8 ? 'text-orange-600' : 'text-red-600'
-                      )}>
-                        {newLtvAfterWithdraw > 2 ? '>200%' : formatLtv(newLtvAfterWithdraw)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {withdrawError && <p className="text-red-500 text-sm">{withdrawError}</p>}
-
-              <Button
-                onClick={handleWithdraw}
-                className="w-full h-12 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold"
-              >
-                {c.withdrawBtn}
-              </Button>
-
-              {withdrawReceipt && (
-                <div className="border-2 border-orange-500 rounded-xl p-3">
-                  <div className="flex items-center gap-2">
-                    <span>✅</span>
-                    <span className="font-bold text-orange-600 text-sm">{c.withdrawSuccess(withdrawReceipt.sats)}</span>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
     </div>
   );

@@ -173,9 +173,8 @@ export default function Index() {
     setCreditDefaultTab('repay');
     setActiveTab('credit');
   }
-  function navigateToCreditWithdraw() {
-    setCreditDefaultTab('withdraw');
-    setActiveTab('credit');
+  function navigateToBitcoinWithdraw() {
+    setActiveTab('buy');
   }
 
   // Show onboarding
@@ -185,7 +184,7 @@ export default function Index() {
 
   const navItems: { id: Tab; emoji: string; labelEn: string; labelSw: string }[] = [
     { id: 'dashboard', emoji: '🏠', labelEn: 'Home', labelSw: 'Nyumbani' },
-    { id: 'buy', emoji: '₿', labelEn: 'Buy', labelSw: 'Nunua' },
+    { id: 'buy', emoji: '₿', labelEn: 'Bitcoin', labelSw: 'Bitcoin' },
     { id: 'credit', emoji: '💸', labelEn: 'Credit', labelSw: 'Mkopo' },
     { id: 'simulator', emoji: '📉', labelEn: 'Sim', labelSw: 'Igiza' },
     { id: 'education', emoji: '📚', labelEn: 'Learn', labelSw: 'Jifunza' },
@@ -210,7 +209,7 @@ export default function Index() {
             simulatedDaysAhead={simulatedDaysAhead}
             onDraw={navigateToCreditDraw}
             onRepay={navigateToCreditRepay}
-            onWithdraw={navigateToCreditWithdraw}
+            onWithdraw={navigateToBitcoinWithdraw}
             onBuy={() => setActiveTab('buy')}
             onGoToSimulator={() => setActiveTab('simulator')}
             onUpdateWallet={updates => updateWallet(updates)}
@@ -225,6 +224,7 @@ export default function Index() {
             lang={lang}
             onBuy={handleBuy}
             onSimDeposit={handleSimDeposit}
+            onWithdraw={handleWithdraw}
           />
         )}
 
@@ -237,7 +237,6 @@ export default function Index() {
             onDraw={handleDraw}
             onRepay={handleRepay}
             onRepayWithBtc={handleRepayWithBtc}
-            onWithdraw={handleWithdraw}
             defaultTab={creditDefaultTab}
           />
         )}
