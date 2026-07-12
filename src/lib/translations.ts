@@ -122,11 +122,11 @@ export const translations = {
 
     // Simulator
     simulator: {
-      title: 'Price Drop Simulator',
-      subtitle: 'See how Bitcoin price drops affect your position',
+      title: 'Price Simulator',
+      subtitle: 'See how Bitcoin price changes affect your position — up or down',
       currentPrice: 'Current Price',
       simulatedPrice: 'Simulated Price',
-      dropLabel: 'Price Drop',
+      changeLabel: 'Price Change',
       yourLtv: 'Your LTV at this price',
       otherPlatforms: 'What other platforms would do',
       safe: 'You are safe. No action needed.',
@@ -137,6 +137,14 @@ export const translations = {
       otherWould: 'Other platforms would have liquidated at:',
       binanceAt: 'Binance: 83% LTV',
       firefishAt: 'Firefish: 50% LTV',
+      // Upside
+      upsideTitle: 'Price Going Up 🚀',
+      btcValueLabel: 'Your BTC value',
+      creditUnlockedLabel: 'Extra credit unlocked',
+      ltvDropLabel: 'LTV drops to',
+      upsideMessage: (gainPct: number, extraCredit: string) =>
+        `At +${gainPct}% you unlock an extra KSh ${extraCredit} in credit — without buying more Bitcoin.`,
+      hodlMessage: 'This is why you HODL. Price goes up → your collateral grows → your credit line expands. No extra work.',
     },
 
     // Education
@@ -338,11 +346,11 @@ export const translations = {
     },
 
     simulator: {
-      title: 'Kisimulizi cha Kushuka kwa Bei',
-      subtitle: 'Ona jinsi kushuka kwa bei ya Bitcoin kunaathiri nafasi yako',
+      title: 'Kisimulizi cha Bei',
+      subtitle: 'Ona jinsi mabadiliko ya bei ya Bitcoin yanaathiri nafasi yako — kupanda au kushuka',
       currentPrice: 'Bei ya Sasa',
       simulatedPrice: 'Bei Iliyoigizwa',
-      dropLabel: 'Kushuka kwa Bei',
+      changeLabel: 'Mabadiliko ya Bei',
       yourLtv: 'LTV yako kwa bei hii',
       otherPlatforms: 'Majukwaa mengine yangefanya nini',
       safe: 'Uko salama. Hakuna hatua inayohitajika.',
@@ -353,6 +361,14 @@ export const translations = {
       otherWould: 'Majukwaa mengine yangelikuwa yameuza kwa:',
       binanceAt: 'Binance: 83% LTV',
       firefishAt: 'Firefish: 50% LTV',
+      // Upside
+      upsideTitle: 'Bei Inapanda 🚀',
+      btcValueLabel: 'Thamani ya BTC yako',
+      creditUnlockedLabel: 'Mkopo wa ziada uliofunguliwa',
+      ltvDropLabel: 'LTV inashuka hadi',
+      upsideMessage: (gainPct: number, extraCredit: string) =>
+        `Kwa +${gainPct}% unafungua KSh ${extraCredit} ya ziada kwa mkopo — bila kununua Bitcoin zaidi.`,
+      hodlMessage: 'Hii ndiyo sababu unashikilia. Bei inapanda → dhamana yako inakua → mstari wako wa mkopo unapanuka. Bila kazi ya ziada.',
     },
 
     education: {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WalletState, satsToKes, calculateLtv, formatLtv, formatKes, getLtvStatus, DEFAULT_USD_TO_KES } from '@/lib/walletState';
+import { WalletState, satsToKes, calculateLtv, maxBorrowKes, formatLtv, formatKes, getLtvStatus, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -12,93 +12,130 @@ interface SimulatorProps {
   lang: Language;
 }
 
+// Preset buttons: negative = drops, positive = gains
+const PRESETS = [-60, -40, -20, 0, 50, 100, 200];
+
 export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang }: SimulatorProps) {
   const t = translations[lang];
   const s = t.simulator;
-  const [dropPct, setDropPct] = useState(0);
 
-  const simulatedPrice = btcPriceUsd * (1 - dropPct / 100);
+  // changePct range: -80 to +300
+  const [changePct, setChangePct] = useState(0);
+
+  const isUp = changePct > 0;
+  const isDown = changePct < 0;
+
+  const simulatedPrice = btcPriceUsd * (1 + changePct / 100);
   const simulatedKesPrice = simulatedPrice * kesRate;
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
   const simulatedLtv = calculateLtv(totalLoan, wallet.btcSats, simulatedPrice, kesRate);
   const ltvStatus = getLtvStatus(simulatedLtv);
   const simulatedBtcValueKes = satsToKes(wallet.btcSats, simulatedPrice, kesRate);
+  const currentBtcValueKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
+
+  // Credit available at simulated price
+  const currentCreditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan, kesRate);
+  const simulatedCreditAvailable = maxBorrowKes(wallet.btcSats, simulatedPrice, totalLoan, kesRate);
+  const extraCreditUnlocked = Math.max(0, simulatedCreditAvailable - currentCreditAvailable);
+  const btcValueGain = simulatedBtcValueKes - currentBtcValueKes;
 
   // Liquidation thresholds for comparison
   const binanceLtv = 0.83;
   const firefishLtv = 0.50;
-  // At what price drop would Binance / Firefish liquidate?
+
   function liquidationDropPct(liqLtv: number): number | null {
     if (totalLoan <= 0 || wallet.btcSats === 0) return null;
-    const collateralKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
     const liqPrice = totalLoan / (liqLtv * wallet.btcSats / 1e8);
     const dropNeeded = (1 - liqPrice / btcPriceUsd) * 100;
-    if (dropNeeded < 0) return null; // already liquidated
+    if (dropNeeded < 0) return null;
     return Math.max(0, Math.min(100, dropNeeded));
   }
 
   const binanceDrop = liquidationDropPct(binanceLtv);
   const firefishDrop = liquidationDropPct(firefishLtv);
 
-  const currentLtv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
+  // Change label colour
+  function changeLabelClass() {
+    if (changePct === 0) return 'text-gray-600 dark:text-gray-300';
+    if (isUp) {
+      if (changePct <= 50) return 'text-emerald-600';
+      if (changePct <= 100) return 'text-green-600';
+      return 'text-green-500';
+    }
+    if (changePct >= -20) return 'text-yellow-600';
+    if (changePct >= -40) return 'text-orange-600';
+    return 'text-red-600';
+  }
+
+  function formatChange() {
+    if (changePct === 0) return lang === 'en' ? 'No change' : 'Hakuna mabadiliko';
+    return `${isUp ? '+' : ''}${changePct}%`;
+  }
 
   return (
     <div className="space-y-4 pb-6">
+      {/* Header */}
       <div className="flex items-center gap-2 mb-2">
-        <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center">
-          <span className="text-white font-black text-sm">📉</span>
+        <div className={cn(
+          'w-8 h-8 rounded-full flex items-center justify-center',
+          isUp ? 'bg-emerald-500' : isDown ? 'bg-red-500' : 'bg-gray-500'
+        )}>
+          <span className="text-white font-black text-sm">
+            {isUp ? '📈' : isDown ? '📉' : '📊'}
+          </span>
         </div>
         <h2 className="text-xl font-black text-gray-900 dark:text-white">{s.title}</h2>
       </div>
 
       <p className="text-sm text-gray-600 dark:text-gray-400">{s.subtitle}</p>
 
-      {/* Drop slider */}
+      {/* Slider card */}
       <Card className="rounded-2xl">
         <CardContent className="p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{s.dropLabel}</span>
-            <span className={cn(
-              'text-2xl font-black',
-              dropPct === 0 ? 'text-gray-600' :
-              dropPct <= 20 ? 'text-yellow-600' :
-              dropPct <= 40 ? 'text-orange-600' : 'text-red-600'
-            )}>
-              -{dropPct}%
+            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{s.changeLabel}</span>
+            <span className={cn('text-2xl font-black', changeLabelClass())}>
+              {formatChange()}
             </span>
           </div>
 
           <Slider
-            min={0}
-            max={80}
+            min={-80}
+            max={300}
             step={5}
-            value={[dropPct]}
-            onValueChange={([v]) => setDropPct(v)}
+            value={[changePct]}
+            onValueChange={([v]) => setChangePct(v)}
             className="w-full"
           />
 
-          <div className="flex justify-between text-xs text-gray-400">
-            <span>No drop</span>
-            <span>-20%</span>
-            <span>-40%</span>
-            <span>-60%</span>
+          {/* Tick marks */}
+          <div className="flex justify-between text-[10px] text-gray-400">
             <span>-80%</span>
+            <span>-40%</span>
+            <span className="text-gray-500 font-semibold">Now</span>
+            <span>+100%</span>
+            <span>+200%</span>
+            <span>+300%</span>
           </div>
 
-          {/* Quick presets */}
-          <div className="grid grid-cols-4 gap-2">
-            {[0, 20, 40, 60].map(pct => (
+          {/* Quick preset buttons */}
+          <div className="grid grid-cols-7 gap-1">
+            {PRESETS.map(pct => (
               <button
                 key={pct}
-                onClick={() => setDropPct(pct)}
+                onClick={() => setChangePct(pct)}
                 className={cn(
-                  'rounded-xl py-2 text-xs font-bold border-2 transition-all',
-                  dropPct === pct
-                    ? 'border-red-500 bg-red-50 dark:bg-red-950 text-red-600'
-                    : 'border-gray-200 dark:border-gray-700 text-gray-600'
+                  'rounded-lg py-1.5 text-[10px] font-bold border transition-all',
+                  changePct === pct
+                    ? pct > 0
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950 text-emerald-700'
+                      : pct < 0
+                        ? 'border-red-500 bg-red-50 dark:bg-red-950 text-red-600'
+                        : 'border-gray-400 bg-gray-100 dark:bg-gray-700 text-gray-700'
+                    : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-gray-400'
                 )}
               >
-                {pct === 0 ? 'Now' : `-${pct}%`}
+                {pct === 0 ? 'Now' : pct > 0 ? `+${pct}%` : `${pct}%`}
               </button>
             ))}
           </div>
@@ -116,15 +153,13 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
             <div className="text-xs text-gray-400">KSh {Math.round(btcPriceUsd * kesRate).toLocaleString()}</div>
           </CardContent>
         </Card>
-        <Card className={cn('rounded-2xl', dropPct > 0 ? 'bg-red-50 dark:bg-red-950' : '')}>
+        <Card className={cn(
+          'rounded-2xl',
+          isUp ? 'bg-emerald-50 dark:bg-emerald-950' : isDown ? 'bg-red-50 dark:bg-red-950' : ''
+        )}>
           <CardContent className="p-3">
             <div className="text-xs text-gray-500">{s.simulatedPrice}</div>
-            <div className={cn(
-              'text-lg font-black',
-              dropPct === 0 ? 'text-gray-900 dark:text-white' :
-              dropPct <= 20 ? 'text-yellow-700' :
-              dropPct <= 40 ? 'text-orange-700' : 'text-red-700'
-            )}>
+            <div className={cn('text-lg font-black', changeLabelClass())}>
               ${Math.round(simulatedPrice).toLocaleString()}
             </div>
             <div className="text-xs text-gray-400">KSh {Math.round(simulatedKesPrice).toLocaleString()}</div>
@@ -132,8 +167,63 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
         </Card>
       </div>
 
-      {/* Your position */}
-      {wallet.btcSats > 0 && (
+      {/* === UPSIDE PANEL === */}
+      {wallet.btcSats > 0 && isUp && (
+        <Card className="rounded-2xl border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950">
+          <CardContent className="p-4 space-y-3">
+            <h3 className="font-bold text-sm text-emerald-800 dark:text-emerald-300">{s.upsideTitle}</h3>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">{s.btcValueLabel}</span>
+                <div className="text-right">
+                  <span className="font-black text-emerald-700 dark:text-emerald-300">
+                    KSh {formatKes(simulatedBtcValueKes)}
+                  </span>
+                  <div className="text-[10px] text-emerald-600">
+                    +KSh {formatKes(btcValueGain)}
+                  </div>
+                </div>
+              </div>
+
+              {totalLoan > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">{s.ltvDropLabel}</span>
+                  <span className={cn(
+                    'font-black text-lg',
+                    ltvStatus === 'safe' || ltvStatus === 'none' ? 'text-green-600' :
+                    ltvStatus === 'caution' ? 'text-yellow-600' : 'text-orange-600'
+                  )}>
+                    {formatLtv(simulatedLtv)}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">{s.creditUnlockedLabel}</span>
+                <span className="font-black text-emerald-700 dark:text-emerald-300">
+                  +KSh {formatKes(extraCreditUnlocked)}
+                </span>
+              </div>
+            </div>
+
+            {/* Upside message */}
+            {extraCreditUnlocked > 0 && (
+              <div className="bg-emerald-100 dark:bg-emerald-900 rounded-xl p-3 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                💡 {s.upsideMessage(changePct, formatKes(extraCreditUnlocked))}
+              </div>
+            )}
+
+            <div className="bg-gray-900 dark:bg-gray-700 rounded-xl p-3 text-center">
+              <div className="text-2xl mb-1">🚀</div>
+              <p className="text-white font-bold text-xs">{s.hodlMessage}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* === YOUR POSITION (no change or downside) === */}
+      {wallet.btcSats > 0 && !isUp && (
         <Card className="rounded-2xl">
           <CardContent className="p-4 space-y-3">
             <h3 className="font-bold text-sm">{lang === 'en' ? 'Your Position' : 'Nafasi Yako'}</h3>
@@ -170,7 +260,6 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
             )}>
               {ltvStatus === 'none' || ltvStatus === 'safe' ? `✅ ${s.safe}` :
                ltvStatus === 'caution' ? `🟡 ${lang === 'en' ? 'Caution — consider repaying' : 'Tahadhari — fikiria kulipa'}` :
-               ltvStatus === 'high' ? `🔴 ${s.blocked}` :
                `⚠️ ${s.blocked}`}
             </div>
 
@@ -183,8 +272,8 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
         </Card>
       )}
 
-      {/* What other platforms would do */}
-      {wallet.btcSats > 0 && totalLoan > 0 && (
+      {/* === WHAT OTHER PLATFORMS WOULD DO (downside only) === */}
+      {wallet.btcSats > 0 && totalLoan > 0 && isDown && (
         <Card className="rounded-2xl border-2 border-red-200 dark:border-red-800">
           <CardContent className="p-4 space-y-3">
             <h3 className="font-bold text-sm text-red-700 dark:text-red-400">{s.otherPlatforms}</h3>
@@ -202,7 +291,9 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
                   <div className="text-gray-500">Liquidates at 50% LTV</div>
                   {firefishDrop !== null && (
                     <div className="text-gray-400 text-[10px]">
-                      {lang === 'en' ? `Liquidates at -${firefishDrop.toFixed(0)}% price drop` : `Inauza kwa -${firefishDrop.toFixed(0)}% kushuka kwa bei`}
+                      {lang === 'en'
+                        ? `Liquidates at -${firefishDrop.toFixed(0)}% price drop`
+                        : `Inauza kwa -${firefishDrop.toFixed(0)}% kushuka kwa bei`}
                     </div>
                   )}
                 </div>
@@ -225,7 +316,9 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
                   <div className="text-gray-500">Liquidates at 83% LTV</div>
                   {binanceDrop !== null && (
                     <div className="text-gray-400 text-[10px]">
-                      {lang === 'en' ? `Liquidates at -${binanceDrop.toFixed(0)}% price drop` : `Inauza kwa -${binanceDrop.toFixed(0)}% kushuka kwa bei`}
+                      {lang === 'en'
+                        ? `Liquidates at -${binanceDrop.toFixed(0)}% price drop`
+                        : `Inauza kwa -${binanceDrop.toFixed(0)}% kushuka kwa bei`}
                     </div>
                   )}
                 </div>
@@ -254,8 +347,8 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
         <Card className="rounded-2xl border-dashed">
           <CardContent className="py-8 text-center text-sm text-gray-500">
             {lang === 'en'
-              ? 'Buy Bitcoin first to see how price drops affect your loan position.'
-              : 'Nunua Bitcoin kwanza kuona jinsi kushuka kwa bei kunaathiri nafasi yako ya mkopo.'}
+              ? 'Buy Bitcoin first to see how price changes affect your position.'
+              : 'Nunua Bitcoin kwanza kuona jinsi mabadiliko ya bei yanaathiri nafasi yako.'}
           </CardContent>
         </Card>
       )}
