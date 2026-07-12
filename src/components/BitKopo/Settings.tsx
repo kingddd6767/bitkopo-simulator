@@ -272,7 +272,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{__APP_VERSION__}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0')}
               </Badge>
             </div>
           </div>
