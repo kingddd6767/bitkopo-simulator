@@ -31,7 +31,6 @@ export default function Index() {
   const [wallet, setWallet] = useState<WalletState>(() => loadWalletState());
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
-  const [overridePrice, setOverridePrice] = useState<number | null>(null);
   const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
   const [simulatedDaysAhead, setSimulatedDaysAhead] = useState(0);
   const [simulatedPriceChangePct, setSimulatedPriceChangePct] = useState(0);
@@ -43,7 +42,7 @@ export default function Index() {
   const simulatorPrice = simulatedPriceChangePct !== 0
     ? liveBtcPrice * (1 + simulatedPriceChangePct / 100)
     : null;
-  const btcPriceUsd = simulatorPrice ?? overridePrice ?? liveBtcPrice;
+  const btcPriceUsd = simulatorPrice ?? liveBtcPrice;
   const isSimulatorPrice = simulatorPrice !== null;
   const isPriceLive = priceData?.source === 'utxoracle';
   // Only show source badge once the fetch has settled — hides the "CACHED" flash on load
@@ -160,6 +159,7 @@ export default function Index() {
     setActiveTab('dashboard');
   }
 
+
   function handleCompleteOnboarding() {
     updateWallet({ onboardingComplete: true });
   }
@@ -200,11 +200,11 @@ export default function Index() {
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
             kesRate={kesRate}
-            isPriceLive={isPriceLive && overridePrice === null && !isSimulatorPrice}
-            isOverridePrice={overridePrice !== null && !isSimulatorPrice}
+            isPriceLive={isPriceLive && !isSimulatorPrice}
+            isOverridePrice={false}
             isSimulatorPrice={isSimulatorPrice}
             simulatedPriceChangePct={simulatedPriceChangePct}
-            priceSource={overridePrice !== null && !isSimulatorPrice ? 'utxoracle' : priceSource}
+            priceSource={priceSource}
             lang={lang}
             simulatedDaysAhead={simulatedDaysAhead}
             onDraw={navigateToCreditDraw}
@@ -266,14 +266,13 @@ export default function Index() {
             onReset={handleReset}
             liveBtcPrice={liveBtcPrice}
             kesRate={kesRate}
-            priceSource={priceData?.source ?? 'mock'}  
+            priceSource={priceData?.source ?? 'mock'}
             priceSourceOverride={priceSourceOverride}
             onPriceSourceOverride={setPriceSourceOverride}
             isPriceFetching={isPriceFetching}
-            overridePrice={overridePrice}
-            onOverridePrice={setOverridePrice}
             priceUpdatedAt={priceData?.updatedAt}
             priceDate={priceData?.date}
+            onGoToSimulator={() => setActiveTab('simulator')}
           />
         )}
       </main>

@@ -5,6 +5,18 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.6.0] — 2026-07-12
+
+### Removed
+- **Settings price override slider** — removed the duplicate "Simulate BTC Price" slider from Settings; the Simulator tab is the single source of truth for price simulation
+- `overridePrice` state fully removed from Index.tsx
+
+### Changed
+- Settings now shows a "Simulate price & time" card with an **Open Simulator** button that navigates directly to the Simulator tab
+- Price simulation is now one place, one slider, one system — no more two competing overrides
+
+---
+
 ## [1.5.0] — 2026-07-12
 
 ### Fixed

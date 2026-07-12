@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { WalletState, resetWalletState } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,14 @@ import { Badge } from '@/components/ui/badge';
 
 // In-app changelog — keep in sync with CHANGELOG.md
 const CHANGELOG: { version: string; date: string; items: string[] }[] = [
+  {
+    version: '1.6.0',
+    date: '2026-07-12',
+    items: [
+      'Removed duplicate price slider from Settings — Simulator is now the one place for price simulation',
+      'Settings now has an "Open Simulator" button linking directly to the Simulator tab',
+    ],
+  },
   {
     version: '1.5.0',
     date: '2026-07-12',
@@ -96,13 +103,12 @@ interface SettingsProps {
   priceSourceOverride: PriceSourceOverride;
   onPriceSourceOverride: (src: PriceSourceOverride) => void;
   isPriceFetching?: boolean;
-  overridePrice: number | null;
-  onOverridePrice: (price: number | null) => void;
   priceUpdatedAt?: string;
   priceDate?: string;
+  onGoToSimulator: () => void;
 }
 
-export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, priceSource, priceSourceOverride, onPriceSourceOverride, isPriceFetching, overridePrice, onOverridePrice, priceUpdatedAt, priceDate }: SettingsProps) {
+export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRate = 130, priceSource, priceSourceOverride, onPriceSourceOverride, isPriceFetching, priceUpdatedAt, priceDate, onGoToSimulator }: SettingsProps) {
   const t = translations[lang];
   const s = t.settings;
 
@@ -263,75 +269,28 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
         </CardContent>
       </Card>
 
-      {/* Demo Price Override */}
+      {/* Simulate price → go to Simulator */}
       <Card className="rounded-2xl border-2 border-purple-200 dark:border-purple-800">
-        <CardContent className="p-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label className="text-sm font-semibold">
-                🧪 {lang === 'en' ? 'Simulate BTC Price' : 'Igiza Bei ya BTC'}
-              </Label>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">📉</span>
+            <div className="flex-1">
+              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                {lang === 'en' ? 'Simulate price & time' : 'Igiza bei na wakati'}
+              </div>
               <p className="text-xs text-gray-500 mt-0.5">
                 {lang === 'en'
-                  ? 'Drag to see how price changes affect your LTV and alerts'
-                  : 'Buruta kuona jinsi mabadiliko ya bei yanavyoathiri LTV na arifa zako'}
+                  ? 'Use the Simulator tab to test price changes and fast-forward time — it all feeds through to the Dashboard live.'
+                  : 'Tumia kichupo cha Kisimulizi kupima mabadiliko ya bei na kusonga mbele wakati — yote yanaonekana kwenye Dashibodi moja kwa moja.'}
               </p>
             </div>
-            {overridePrice !== null && (
-              <button
-                onClick={() => onOverridePrice(null)}
-                className="text-xs text-purple-600 hover:text-purple-800 font-semibold underline"
-              >
-                {lang === 'en' ? 'Reset' : 'Weka upya'}
-              </button>
-            )}
           </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-gray-500">
-              {lang === 'en' ? 'Live BTC price' : 'Bei halisi ya BTC'}:
-            </span>
-            <span className="text-sm font-bold">${liveBtcPrice.toLocaleString()}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-gray-500">
-              {lang === 'en' ? 'Live KES rate (open.er-api.com)' : 'Kiwango cha KES (open.er-api.com)'}:
-            </span>
-            <span className="text-sm font-bold">1 USD = {kesRate.toFixed(2)} KES</span>
-          </div>
-
-          <Slider
-            min={10000}
-            max={200000}
-            step={1000}
-            value={[overridePrice ?? liveBtcPrice]}
-            onValueChange={([v]) => onOverridePrice(v)}
-            className="w-full"
-          />
-
-          <div className="flex justify-between text-xs text-gray-400">
-            <span>$10k</span>
-            <span>$50k</span>
-            <span>$100k</span>
-            <span>$150k</span>
-            <span>$200k</span>
-          </div>
-
-          <div className={`rounded-xl p-3 text-center ${overridePrice !== null ? 'bg-purple-50 dark:bg-purple-950' : 'bg-gray-50 dark:bg-gray-800'}`}>
-            <div className="text-xs text-gray-500 mb-1">
-              {lang === 'en' ? 'Simulated price' : 'Bei iliyoigizwa'}
-            </div>
-            <div className={`text-2xl font-black ${overridePrice !== null ? 'text-purple-600' : 'text-gray-400'}`}>
-              ${(overridePrice ?? liveBtcPrice).toLocaleString()}
-            </div>
-            {overridePrice !== null && (
-              <div className="text-xs text-purple-500 mt-1">
-                {overridePrice < liveBtcPrice
-                  ? `↓ ${((1 - overridePrice / liveBtcPrice) * 100).toFixed(0)}% ${lang === 'en' ? 'below live' : 'chini ya halisi'}`
-                  : `↑ ${((overridePrice / liveBtcPrice - 1) * 100).toFixed(0)}% ${lang === 'en' ? 'above live' : 'juu ya halisi'}`}
-              </div>
-            )}
-          </div>
+          <Button
+            onClick={onGoToSimulator}
+            className="w-full mt-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl h-10 text-sm font-bold"
+          >
+            📉 {lang === 'en' ? 'Open Simulator' : 'Fungua Kisimulizi'}
+          </Button>
         </CardContent>
       </Card>
 
@@ -347,7 +306,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.5.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.6.0')}
               </Badge>
             </div>
           </div>
