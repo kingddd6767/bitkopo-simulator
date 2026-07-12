@@ -1,3 +1,92 @@
+# BitKopo — Project Context Log
+
+> This section is updated after every session so the AI assistant never loses context. Read this first before doing anything else.
+
+## What Is BitKopo?
+
+**BitKopo** is a mobile-first Bitcoin savings & credit demo app for Kenya. The tagline is *"Bitcoin Savings & Credit for Kenya"*. The core pitch: users deposit Bitcoin as collateral and borrow KES (Kenyan Shillings) against it — **with no liquidation, ever**. If the LTV goes too high, new draws are blocked but existing Bitcoin is never sold. Users repay via M-Pesa or by burning a small amount of BTC collateral.
+
+The app is a **fully client-side demo** — all state is in `localStorage`, all transactions are simulated. It is not connected to any real wallet or payment network (yet).
+
+---
+
+## Architecture Overview
+
+| File/Folder | Purpose |
+|---|---|
+| `src/pages/Index.tsx` | Root page — orchestrates all state, routing between tabs, and top-level handlers |
+| `src/lib/walletState.ts` | Core data types (`WalletState`), financial math (LTV, interest, conversions), localStorage helpers |
+| `src/lib/translations.ts` | English + Swahili i18n strings (all UI text lives here) |
+| `src/hooks/useBtcPrice.ts` | Fetches live BTC price from UTXOracle (on-chain) + live KES rate from open.er-api.com. Falls back: on-chain → cached → mock |
+| `src/components/BitKopo/Dashboard.tsx` | Home tab: M-Pesa balance, BTC balance, LTV meter, credit stats grid, action buttons |
+| `src/components/BitKopo/BuyBitcoin.tsx` | Buy tab: M-Pesa / on-chain / Lightning modes (all simulated) |
+| `src/components/BitKopo/CreditActions.tsx` | Credit tab: Draw KES / Repay (M-Pesa or BTC) / Withdraw BTC |
+| `src/components/BitKopo/Simulator.tsx` | Simulator tab: hypothetical scenarios |
+| `src/components/BitKopo/Education.tsx` | Learn tab: educational content |
+| `src/components/BitKopo/Settings.tsx` | Settings tab: language, alert threshold, price source switcher, BTC price override slider, reset |
+| `src/components/BitKopo/LtvMeter.tsx` | LTV gauge/needle component |
+| `src/components/BitKopo/Onboarding.tsx` | 3-screen onboarding flow shown on first launch |
+
+### Key Constants (`walletState.ts`)
+- Initial M-Pesa balance: **KSh 10,000**
+- Initial BTC: **0 sats**
+- Annual interest rate: **15%** (daily = 15%/365)
+- Max LTV: **80%** — new draws blocked above this; no liquidation ever
+- Max loan: **KSh 100,000**
+- Demo time multiplier: 1 real second = 1 day of interest
+
+### Price Architecture
+- Primary: **UTXOracle** on-chain price via CORS proxy → `https://nutmix.note-teeth.ts.net/latest.json`
+- KES rate: **open.er-api.com** (direct first, then CORS proxy)
+- Fallback chain: live → cached (localStorage) → mock ($108,000)
+- Cache key: `utxoracle:cached-price`
+- Wallet storage key: `bitkopo_wallet_v2`
+
+---
+
+## Features Built (chronological by git log)
+
+1. **Core wallet state** — `WalletState` type, localStorage persistence, financial math helpers
+2. **Onboarding** — 3-screen animated intro (Bitcoin → Credit → No Liquidation)
+3. **Dashboard** — M-Pesa + BTC balance cards, LTV meter with needle, credit stats grid, action buttons
+4. **Buy Bitcoin** — M-Pesa (simulated paybill), on-chain (fake address), Lightning (fake invoice); quick amounts; receipt display
+5. **Credit Actions** — Draw KES (with quick amounts + new LTV preview), Repay with M-Pesa or BTC collateral, Withdraw BTC
+6. **Simulator** — hypothetical price scenario exploration
+7. **Education tab** — Bitcoin/credit explainer content
+8. **Settings** — Language toggle (EN/SW), LTV alert threshold slider, price source switcher (Auto/On-Chain/Cached/Mock), BTC price override slider, reset demo
+9. **LTV alerts** — Low LTV alert (green banner when price rises and LTV drops below threshold); High LTV info banner (blue, dismissable, reappears next time LTV crosses 80%)
+10. **Alert controls** — Lower threshold button, Disable alerts button on alert banners
+11. **UTXOracle price feed** — real on-chain BTC price, CORS-proxied; live KES rate via open.er-api.com
+12. **Price source badge** — ON-CHAIN (green pulse) / CACHED (yellow) / MOCK (grey) / SIM (purple) shown on dashboard
+13. **BTC price override slider** — drag to simulate any price $10k–$200k; purple "SIM" badge shown
+14. **Repay with BTC** — option to burn collateral to clear loan (with full/25%/50% quick selects)
+15. **High LTV info banner** — educational, dismissable, non-panicking; resets when LTV drops below 80%
+16. **Version badge** — shown in Settings About section; reads from `__APP_VERSION__` with typeof guard
+
+---
+
+## Design Decisions
+
+- **No liquidation, ever** — this is the app's core differentiator. Even at 80%+ LTV, the user's BTC is never automatically sold. New draws are just blocked.
+- **Mobile-first, max-w-lg** — designed for Kenyan smartphone users
+- **Bottom tab navigation** — 6 tabs: Home / Buy / Credit / Sim / Learn / Settings
+- **Orange = Bitcoin**, **Green = M-Pesa/credit**, **Purple = simulated**
+- **All text in `translations.ts`** — never hardcode UI strings; always add to both `en` and `sw` objects
+- **Interest is static** — shown as daily/monthly *estimates* on the dashboard; no live ticker that ticks up in real-time (removed by design to avoid anxiety)
+- **Demo time: 1 second = 1 day** — for `accrueInterest()` demo, though live accrual ticker was removed
+- **CORS proxy** — always use `https://proxy.shakespeare.diy/?url=` for external API calls
+
+---
+
+## Known Quirks / Watch Out For
+
+- `CreditActions` has an `onRepayWithBtc` prop — `Index.tsx` must wire this up. Check that `handleRepayWithBtc` in Index correctly reduces `btcSats` by the sats amount and reduces the loan.
+- `__APP_VERSION__` is injected by Vite config; always guard with `typeof __APP_VERSION__ !== 'undefined'` before using.
+- `priceSource` badge in `Index.tsx` uses a special "loading" state to suppress the "CACHED" flash on initial page load.
+- The wallet storage key was bumped from `v1` to `v2` after a major translation shape change — if you ever change `WalletState` shape significantly, bump the key again and update `INITIAL_STATE`.
+
+---
+
 # Project Overview
 
 This project is a Nostr client application built with React 19.x, TailwindCSS 4.x, Vite, shadcn/ui, and Nostrify.

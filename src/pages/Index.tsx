@@ -105,6 +105,32 @@ export default function Index() {
     });
   }
 
+  function handleRepayWithBtc(sats: number) {
+    updateWallet(prev => {
+      const btcValueKes = (sats / 100_000_000) * btcPriceUsd * kesRate;
+      const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
+      const actualRepay = Math.min(btcValueKes, totalLoan);
+      let interestLeft = prev.interestAccruedKes;
+      let principalLeft = prev.loanBalanceKes;
+      let remaining = actualRepay;
+      if (remaining >= interestLeft) {
+        remaining -= interestLeft;
+        interestLeft = 0;
+      } else {
+        interestLeft -= remaining;
+        remaining = 0;
+      }
+      principalLeft = Math.max(0, principalLeft - remaining);
+      return {
+        ...prev,
+        btcSats: prev.btcSats - sats,
+        loanBalanceKes: principalLeft,
+        interestAccruedKes: interestLeft,
+        lastInterestUpdate: Date.now(),
+      };
+    });
+  }
+
   function handleWithdraw(sats: number, _destination: string) {
     updateWallet(prev => ({ ...prev, btcSats: prev.btcSats - sats }));
   }
@@ -186,6 +212,7 @@ export default function Index() {
             lang={lang}
             onDraw={handleDraw}
             onRepay={handleRepay}
+            onRepayWithBtc={handleRepayWithBtc}
             onWithdraw={handleWithdraw}
             defaultTab={creditDefaultTab}
           />

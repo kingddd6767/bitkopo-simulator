@@ -20,11 +20,12 @@ interface CreditActionsProps {
   lang: Language;
   onDraw: (kesAmount: number) => void;
   onRepay: (kesAmount: number) => void;
+  onRepayWithBtc: (sats: number) => void;
   onWithdraw: (sats: number, destination: string) => void;
   defaultTab?: string;
 }
 
-export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onWithdraw, defaultTab }: CreditActionsProps) {
+export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, onDraw, onRepay, onRepayWithBtc, onWithdraw, defaultTab }: CreditActionsProps) {
   const t = translations[lang];
   const c = t.credit;
 
@@ -38,6 +39,10 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
   const [drawReceipt, setDrawReceipt] = useState<{ ref: string; amount: string } | null>(null);
   const [repayReceipt, setRepayReceipt] = useState<{ ref: string; amount: string } | null>(null);
   const [withdrawReceipt, setWithdrawReceipt] = useState<{ sats: string } | null>(null);
+  const [repayBtcAmount, setRepayBtcAmount] = useState('');
+  const [repayBtcError, setRepayBtcError] = useState('');
+  const [repayBtcReceipt, setRepayBtcReceipt] = useState<{ sats: string; kes: string } | null>(null);
+  const [repayMode, setRepayMode] = useState<'mpesa' | 'btc'>('mpesa');
 
   const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
   const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
@@ -74,6 +79,27 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
     setRepayReceipt({ ref, amount: formatKes(repayKes) });
     onRepay(repayKes);
     setRepayAmount('');
+  }
+
+  // Repay with BTC collateral
+  const repayBtcSats = Math.floor((parseFloat(repayBtcAmount) || 0) * SATS_PER_BTC);
+  const repayBtcValueKes = satsToKes(repayBtcSats, btcPriceUsd, kesRate);
+  const newLoanAfterBtcRepay = Math.max(0, totalLoan - repayBtcValueKes);
+  const btcAfterBtcRepay = wallet.btcSats - repayBtcSats;
+  const newLtvAfterBtcRepay = btcAfterBtcRepay > 0
+    ? calculateLtv(newLoanAfterBtcRepay, btcAfterBtcRepay, btcPriceUsd, kesRate)
+    : 0;
+  // How many sats needed to fully clear the loan
+  const satsToFullyClear = Math.ceil((totalLoan / (btcPriceUsd * kesRate)) * SATS_PER_BTC);
+
+  function handleRepayWithBtc() {
+    setRepayBtcError('');
+    if (totalLoan <= 0) { setRepayBtcError(c.noLoan); return; }
+    if (repayBtcSats <= 0) { setRepayBtcError(lang === 'en' ? 'Enter a BTC amount' : 'Ingiza kiasi cha BTC'); return; }
+    if (repayBtcSats > wallet.btcSats) { setRepayBtcError(lang === 'en' ? 'Not enough Bitcoin' : 'Bitcoin haitoshi'); return; }
+    setRepayBtcReceipt({ sats: formatSats(repayBtcSats), kes: formatKes(repayBtcValueKes) });
+    onRepayWithBtc(repayBtcSats);
+    setRepayBtcAmount('');
   }
 
   // Withdraw BTC
@@ -236,6 +262,7 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                 <h3 className="font-bold">{c.repayTitle}</h3>
               </div>
 
+              {/* Loan summary */}
               <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-sm space-y-1">
                 <div className="flex justify-between">
                   <span className="text-gray-500">{t.dashboard.outstandingLoan}</span>
@@ -255,65 +282,182 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                 </div>
               </div>
 
-              {/* Quick repay */}
-              {quickRepayAmounts.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {quickRepayAmounts.map((q, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setRepayAmount(String(Math.min(q, wallet.mpesaBalance)))}
-                      className="rounded-xl py-2 text-xs font-bold border-2 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-green-500 hover:text-green-600 transition-all"
-                    >
-                      {i === 0 ? '25%' : i === 1 ? '50%' : lang === 'en' ? 'Full' : 'Yote'}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label>{c.amountLabel}</Label>
-                <Input
-                  type="number"
-                  placeholder={c.amountPlaceholder}
-                  value={repayAmount}
-                  onChange={e => { setRepayAmount(e.target.value); setRepayError(''); setRepayReceipt(null); }}
-                  className="rounded-xl h-12 text-lg"
-                />
-                <p className="text-xs text-gray-400">{t.dashboard.mpesaBalance}: KSh {formatKes(wallet.mpesaBalance)}</p>
+              {/* Repay mode toggle */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => { setRepayMode('mpesa'); setRepayError(''); setRepayBtcError(''); setRepayReceipt(null); setRepayBtcReceipt(null); }}
+                  className={cn(
+                    'rounded-xl py-2.5 text-xs font-bold border-2 transition-all flex items-center justify-center gap-1.5',
+                    repayMode === 'mpesa'
+                      ? 'border-green-500 bg-green-50 dark:bg-green-950 text-green-700'
+                      : 'border-gray-200 dark:border-gray-700 text-gray-500'
+                  )}
+                >
+                  📱 {lang === 'en' ? 'Repay with M-Pesa' : 'Lipa na M-Pesa'}
+                </button>
+                <button
+                  onClick={() => { setRepayMode('btc'); setRepayError(''); setRepayBtcError(''); setRepayReceipt(null); setRepayBtcReceipt(null); }}
+                  className={cn(
+                    'rounded-xl py-2.5 text-xs font-bold border-2 transition-all flex items-center justify-center gap-1.5',
+                    repayMode === 'btc'
+                      ? 'border-orange-500 bg-orange-50 dark:bg-orange-950 text-orange-700'
+                      : 'border-gray-200 dark:border-gray-700 text-gray-500'
+                  )}
+                >
+                  ₿ {lang === 'en' ? 'Repay with Bitcoin' : 'Lipa na Bitcoin'}
+                </button>
               </div>
 
-              {repayKes > 0 && (
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">{lang === 'en' ? 'New LTV after repay' : 'LTV mpya baada ya kulipa'}</span>
-                    <span className={cn(
-                      'font-bold',
-                      newLtvAfterRepay < 0.5 ? 'text-green-600' :
-                      newLtvAfterRepay < 0.7 ? 'text-yellow-600' : 'text-orange-600'
-                    )}>
-                      {formatLtv(newLtvAfterRepay)}
-                    </span>
+              {/* M-PESA REPAY */}
+              {repayMode === 'mpesa' && (
+                <div className="space-y-4">
+                  {quickRepayAmounts.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {quickRepayAmounts.map((q, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setRepayAmount(String(Math.min(q, wallet.mpesaBalance)))}
+                          className="rounded-xl py-2 text-xs font-bold border-2 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-green-500 hover:text-green-600 transition-all"
+                        >
+                          {i === 0 ? '25%' : i === 1 ? '50%' : lang === 'en' ? 'Full' : 'Yote'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label>{c.amountLabel}</Label>
+                    <Input
+                      type="number"
+                      placeholder={c.amountPlaceholder}
+                      value={repayAmount}
+                      onChange={e => { setRepayAmount(e.target.value); setRepayError(''); setRepayReceipt(null); }}
+                      className="rounded-xl h-12 text-lg"
+                    />
+                    <p className="text-xs text-gray-400">{t.dashboard.mpesaBalance}: KSh {formatKes(wallet.mpesaBalance)}</p>
                   </div>
+                  {repayKes > 0 && (
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{lang === 'en' ? 'New LTV after repay' : 'LTV mpya baada ya kulipa'}</span>
+                        <span className={cn('font-bold', newLtvAfterRepay < 0.5 ? 'text-green-600' : newLtvAfterRepay < 0.7 ? 'text-yellow-600' : 'text-orange-600')}>
+                          {formatLtv(newLtvAfterRepay)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  {repayError && <p className="text-red-500 text-sm">{repayError}</p>}
+                  <Button onClick={handleRepay} disabled={!repayKes || totalLoan <= 0} className="w-full h-12 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold">
+                    {c.repayBtn}
+                  </Button>
+                  {repayReceipt && (
+                    <div className="border-2 border-green-500 rounded-xl p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span>✅</span>
+                        <span className="font-bold text-green-700 text-sm">{c.repaySuccess(repayReceipt.amount)}</span>
+                      </div>
+                      <div className="text-xs text-gray-500">{c.receiptRef}: {repayReceipt.ref}</div>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {repayError && <p className="text-red-500 text-sm">{repayError}</p>}
-
-              <Button
-                onClick={handleRepay}
-                disabled={!repayKes || totalLoan <= 0}
-                className="w-full h-12 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold"
-              >
-                {c.repayBtn}
-              </Button>
-
-              {repayReceipt && (
-                <div className="border-2 border-green-500 rounded-xl p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span>✅</span>
-                    <span className="font-bold text-green-700 text-sm">{c.repaySuccess(repayReceipt.amount)}</span>
+              {/* BTC COLLATERAL REPAY */}
+              {repayMode === 'btc' && (
+                <div className="space-y-4">
+                  <div className="bg-orange-50 dark:bg-orange-950 rounded-xl p-3 text-xs space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">{lang === 'en' ? 'Bitcoin held' : 'Bitcoin iliyoshikiliwa'}</span>
+                      <span className="font-bold">{formatBtc(wallet.btcSats)} ₿</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">{lang === 'en' ? 'Sats to clear loan' : 'Sats za kumaliza mkopo'}</span>
+                      <span className="font-bold text-orange-600">{formatSats(satsToFullyClear)} sats</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">{lang === 'en' ? 'BTC to clear loan' : 'BTC ya kumaliza mkopo'}</span>
+                      <span className="font-bold text-orange-600">{formatBtc(satsToFullyClear)} ₿</span>
+                    </div>
                   </div>
-                  <div className="text-xs text-gray-500">{c.receiptRef}: {repayReceipt.ref}</div>
+
+                  {/* Quick BTC repay presets */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { label: '25%', sats: Math.floor(satsToFullyClear * 0.25) },
+                      { label: '50%', sats: Math.floor(satsToFullyClear * 0.5) },
+                      { label: lang === 'en' ? 'Full' : 'Yote', sats: satsToFullyClear },
+                    ].filter(p => p.sats > 0 && p.sats <= wallet.btcSats).map((p, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setRepayBtcAmount(formatBtc(p.sats))}
+                        className="rounded-xl py-2 text-xs font-bold border-2 border-gray-200 dark:border-gray-700 text-gray-600 hover:border-orange-500 hover:text-orange-600 transition-all"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>{lang === 'en' ? 'BTC Amount' : 'Kiasi cha BTC'}</Label>
+                    <Input
+                      type="number"
+                      placeholder="0.00000000"
+                      value={repayBtcAmount}
+                      onChange={e => { setRepayBtcAmount(e.target.value); setRepayBtcError(''); setRepayBtcReceipt(null); }}
+                      className="rounded-xl h-12 text-lg font-mono"
+                      step="0.00000001"
+                    />
+                    {repayBtcSats > 0 && (
+                      <p className="text-xs text-gray-500">
+                        ≈ KSh {formatKes(repayBtcValueKes)} · {formatSats(repayBtcSats)} sats
+                      </p>
+                    )}
+                  </div>
+
+                  {repayBtcSats > 0 && (
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-xs space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{lang === 'en' ? 'Loan cleared' : 'Mkopo ulioondolewa'}</span>
+                        <span className="font-bold text-green-600">KSh {formatKes(Math.min(repayBtcValueKes, totalLoan))}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{lang === 'en' ? 'Loan remaining' : 'Mkopo uliobaki'}</span>
+                        <span className="font-bold">KSh {formatKes(newLoanAfterBtcRepay)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{lang === 'en' ? 'New LTV' : 'LTV mpya'}</span>
+                        <span className={cn('font-bold', newLtvAfterBtcRepay < 0.5 ? 'text-green-600' : newLtvAfterBtcRepay < 0.7 ? 'text-yellow-600' : 'text-orange-600')}>
+                          {formatLtv(newLtvAfterBtcRepay)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="bg-yellow-50 dark:bg-yellow-950 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-300">
+                    ⚠️ {lang === 'en'
+                      ? 'This uses your Bitcoin as payment. Your BTC balance will decrease. Only do this if you cannot repay with M-Pesa — holding Bitcoin is the goal!'
+                      : 'Hii inatumia Bitcoin yako kama malipo. Salio lako la BTC litapungua. Fanya hivi tu kama huwezi kulipa na M-Pesa — kushikilia Bitcoin ndilo lengo!'}
+                  </div>
+
+                  {repayBtcError && <p className="text-red-500 text-sm">{repayBtcError}</p>}
+
+                  <Button
+                    onClick={handleRepayWithBtc}
+                    disabled={!repayBtcSats || totalLoan <= 0}
+                    className="w-full h-12 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold"
+                  >
+                    ₿ {lang === 'en' ? 'Repay with Bitcoin' : 'Lipa na Bitcoin'}
+                  </Button>
+
+                  {repayBtcReceipt && (
+                    <div className="border-2 border-orange-500 rounded-xl p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span>✅</span>
+                        <span className="font-bold text-orange-600 text-sm">
+                          {lang === 'en' ? `${repayBtcReceipt.sats} sats used to repay KSh ${repayBtcReceipt.kes}` : `Sats ${repayBtcReceipt.sats} zimetumika kulipa KSh ${repayBtcReceipt.kes}`}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
