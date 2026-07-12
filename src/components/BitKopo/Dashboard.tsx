@@ -15,10 +15,12 @@ interface DashboardProps {
   isOverridePrice?: boolean;
   priceSource?: 'utxoracle' | 'cached' | 'mock' | 'loading';
   lang: Language;
+  simulatedDaysAhead?: number;
   onDraw: () => void;
   onRepay: () => void;
   onWithdraw: () => void;
   onBuy: () => void;
+  onGoToSimulator?: () => void;
   onUpdateWallet: (updates: Partial<WalletState>) => void;
 }
 
@@ -30,10 +32,12 @@ export function Dashboard({
   isOverridePrice,
   priceSource = 'mock',
   lang,
+  simulatedDaysAhead = 0,
   onDraw,
   onRepay,
   onWithdraw,
   onBuy,
+  onGoToSimulator,
   onUpdateWallet,
 }: DashboardProps) {
   const t = translations[lang];
@@ -48,6 +52,7 @@ export function Dashboard({
 
   // Low LTV alert — smart: repay nudge vs buy-more nudge depending on holding history
   const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
+  const simulatedNowMs = Date.now() + simulatedDaysAhead * 24 * 60 * 60 * 1000;
   const lowLtvAlertType = getLowLtvAlertType(
     ltv,
     wallet.alertThresholdLtv,
@@ -55,6 +60,7 @@ export function Dashboard({
     totalLoan,
     wallet.btcPurchaseHistory ?? [],
     wallet.loanDrawnAt ?? null,
+    simulatedNowMs,
   );
   const showLowLtvAlert = lowLtvAlertType !== 'none';
   const showRepayAlert = lowLtvAlertType === 'repay';
@@ -212,6 +218,22 @@ export function Dashboard({
           🔒 {t.noLiquidation}
         </Badge>
       </div>
+
+      {/* ⏩ Time fast-forward chip — shown whenever time is shifted */}
+      {simulatedDaysAhead > 0 && (
+        <button
+          onClick={onGoToSimulator}
+          className="w-full flex items-center justify-between bg-purple-100 dark:bg-purple-950 border border-purple-300 dark:border-purple-700 rounded-xl px-3 py-2 text-xs text-purple-700 dark:text-purple-300 font-medium hover:bg-purple-200 dark:hover:bg-purple-900 transition-colors"
+        >
+          <span>
+            {t.simulator.timeBadge(simulatedDaysAhead)}
+            <span className="font-normal ml-1 text-purple-500">
+              — {lang === 'en' ? 'demo clock is fast-forwarded' : 'saa ya demo imesogezwa mbele'}
+            </span>
+          </span>
+          <span className="text-purple-400 text-[10px]">{lang === 'en' ? 'tap to adjust ›' : 'gusa kubadilisha ›'}</span>
+        </button>
+      )}
 
       {/* BTC Price chip */}
       <div className={cn(

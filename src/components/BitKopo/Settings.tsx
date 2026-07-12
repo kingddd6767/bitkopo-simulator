@@ -11,6 +11,16 @@ import { Badge } from '@/components/ui/badge';
 // In-app changelog — keep in sync with CHANGELOG.md
 const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: '1.4.0',
+    date: '2026-07-12',
+    items: [
+      'Time Fast-Forward in Simulator: drag 0–2 years to simulate holding time',
+      'Quick presets: Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr',
+      'Persistent purple time chip on Dashboard when clock is shifted',
+      'Alerts now respond to simulated time — see repay nudge after 1mo!',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-07-12',
     items: [
@@ -328,7 +338,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.3.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.0')}
               </Badge>
             </div>
           </div>

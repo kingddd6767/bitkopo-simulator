@@ -146,6 +146,13 @@ export const translations = {
       otherWould: 'Other platforms would have liquidated at:',
       binanceAt: 'Binance: 83% LTV',
       firefishAt: 'Firefish: 50% LTV',
+      // Time fast-forward
+      timeTitle: '⏩ Fast Forward Time',
+      timeSubtitle: 'Simulate days, months, or years passing to see how alerts change',
+      timeDaysAhead: (days: number) => days === 0 ? 'Real time (now)' : days === 1 ? '1 day later' : days < 30 ? `${days} days later` : days < 365 ? `${Math.round(days / 30)} months later` : `${(days / 365).toFixed(1)} years later`,
+      timeReset: 'Reset to now',
+      timeBadge: (days: number) => days < 30 ? `⏩ ${days}d ahead` : days < 365 ? `⏩ ${Math.round(days / 30)}mo ahead` : `⏩ ${(days / 365).toFixed(1)}yr ahead`,
+      timeNote: 'This shifts the demo clock globally — alerts on the Home tab update too.',
       // Upside
       upsideTitle: 'Price Going Up 🚀',
       btcValueLabel: 'Your BTC value',
@@ -378,6 +385,13 @@ export const translations = {
       otherWould: 'Majukwaa mengine yangelikuwa yameuza kwa:',
       binanceAt: 'Binance: 83% LTV',
       firefishAt: 'Firefish: 50% LTV',
+      // Time fast-forward
+      timeTitle: '⏩ Songa Mbele kwa Wakati',
+      timeSubtitle: 'Igiza siku, miezi, au miaka kupita ili kuona jinsi arifa zinavyobadilika',
+      timeDaysAhead: (days: number) => days === 0 ? 'Wakati wa kweli (sasa)' : days === 1 ? 'Siku 1 baadaye' : days < 30 ? `Siku ${days} baadaye` : days < 365 ? `Miezi ${Math.round(days / 30)} baadaye` : `Miaka ${(days / 365).toFixed(1)} baadaye`,
+      timeReset: 'Rudi sasa',
+      timeBadge: (days: number) => days < 30 ? `⏩ Siku ${days} mbele` : days < 365 ? `⏩ Miezi ${Math.round(days / 30)} mbele` : `⏩ Miaka ${(days / 365).toFixed(1)} mbele`,
+      timeNote: 'Hii inabadilisha saa ya demo kimataifa — arifa kwenye kichupo cha Nyumbani pia zinasasishwa.',
       // Upside
       upsideTitle: 'Bei Inapanda 🚀',
       btcValueLabel: 'Thamani ya BTC yako',

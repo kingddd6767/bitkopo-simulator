@@ -204,16 +204,17 @@ export function getLtvStatusLabel(status: LtvStatus, t: Record<string, string>):
 }
 
 // How many days since the most recent BTC purchase (null = never bought)
-export function daysSinceLastPurchase(history: BtcPurchase[]): number | null {
+// nowMs allows simulated time to be injected (demo fast-forward)
+export function daysSinceLastPurchase(history: BtcPurchase[], nowMs = Date.now()): number | null {
   if (history.length === 0) return null;
   const lastMs = history[history.length - 1].timestampMs;
-  return (Date.now() - lastMs) / (1000 * 60 * 60 * 24);
+  return (nowMs - lastMs) / (1000 * 60 * 60 * 24);
 }
 
 // How many days since the loan was first drawn (null = no loan)
-export function daysSinceLoanDrawn(loanDrawnAt: number | null): number | null {
+export function daysSinceLoanDrawn(loanDrawnAt: number | null, nowMs = Date.now()): number | null {
   if (loanDrawnAt === null) return null;
-  return (Date.now() - loanDrawnAt) / (1000 * 60 * 60 * 24);
+  return (nowMs - loanDrawnAt) / (1000 * 60 * 60 * 24);
 }
 
 // Should we show the repay alert, or a "buy more BTC" nudge instead?
@@ -233,14 +234,15 @@ export function getLowLtvAlertType(
   totalLoan: number,
   btcPurchaseHistory: BtcPurchase[],
   loanDrawnAt: number | null,
+  nowMs = Date.now(),
 ): LowLtvAlertType {
   if (!alertEnabled || ltv * 100 > alertThresholdLtv) return 'none';
 
-  // No loan → low LTV just means they have BTC with no debt → "buy more"
-  if (totalLoan <= 0) return 'none'; // don't show anything, handled elsewhere
+  // No loan → don't show anything
+  if (totalLoan <= 0) return 'none';
 
-  const daysSinceBuy = daysSinceLastPurchase(btcPurchaseHistory);
-  const daysSinceDraw = daysSinceLoanDrawn(loanDrawnAt);
+  const daysSinceBuy = daysSinceLastPurchase(btcPurchaseHistory, nowMs);
+  const daysSinceDraw = daysSinceLoanDrawn(loanDrawnAt, nowMs);
 
   // Recently bought BTC (within HOLD_DAYS_MIN) — they're in savings mode
   const recentlyBought = daysSinceBuy !== null && daysSinceBuy < HOLD_DAYS_MIN;

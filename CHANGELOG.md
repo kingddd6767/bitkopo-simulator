@@ -5,6 +5,19 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.4.0] — 2026-07-12
+
+### Added
+- **Time Fast-Forward slider** in Simulator tab — drag 0 to 2 years ahead; quick presets: Now / 1w / 1mo / 3mo / 6mo / 1yr / 2yr
+- **Global demo clock** — `simulatedDaysAhead` is app-level state; shifts perceived "now" for all alert calculations across the whole app
+- **Persistent time chip on Dashboard** — purple "⏩ 3mo ahead — demo clock is fast-forwarded" banner when time is shifted; tapping it navigates to Simulator to adjust
+- **"Now" resets on demo reset** — `simulatedDaysAhead` resets to 0 when user resets demo data
+
+### Changed
+- `getLowLtvAlertType`, `daysSinceLastPurchase`, `daysSinceLoanDrawn` helpers now accept optional `nowMs` parameter so simulated time is injected cleanly
+
+---
+
 ## [1.3.0] — 2026-07-12
 
 ### Added

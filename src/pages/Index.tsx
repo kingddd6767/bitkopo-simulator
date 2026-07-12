@@ -33,6 +33,7 @@ export default function Index() {
   const [creditDefaultTab, setCreditDefaultTab] = useState<string | undefined>(undefined);
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
   const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
+  const [simulatedDaysAhead, setSimulatedDaysAhead] = useState(0);
 
   const { data: priceData, isFetching: isPriceFetching, isSuccess: isPriceSettled } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
@@ -148,6 +149,7 @@ export default function Index() {
   function handleReset() {
     const fresh = resetWalletState();
     setWallet(fresh);
+    setSimulatedDaysAhead(0);
     setActiveTab('dashboard');
   }
 
@@ -195,10 +197,12 @@ export default function Index() {
             isOverridePrice={overridePrice !== null}
             priceSource={overridePrice !== null ? 'utxoracle' : priceSource}
             lang={lang}
+            simulatedDaysAhead={simulatedDaysAhead}
             onDraw={navigateToCreditDraw}
             onRepay={navigateToCreditRepay}
             onWithdraw={navigateToCreditWithdraw}
             onBuy={() => setActiveTab('buy')}
+            onGoToSimulator={() => setActiveTab('simulator')}
             onUpdateWallet={updates => updateWallet(updates)}
           />
         )}
@@ -234,6 +238,8 @@ export default function Index() {
             btcPriceUsd={btcPriceUsd}
             kesRate={kesRate}
             lang={lang}
+            simulatedDaysAhead={simulatedDaysAhead}
+            onSimulatedDaysAheadChange={setSimulatedDaysAhead}
           />
         )}
 

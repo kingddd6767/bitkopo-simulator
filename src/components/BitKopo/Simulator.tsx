@@ -10,12 +10,25 @@ interface SimulatorProps {
   btcPriceUsd: number;
   kesRate?: number;
   lang: Language;
+  simulatedDaysAhead: number;
+  onSimulatedDaysAheadChange: (days: number) => void;
 }
 
 // Preset buttons: negative = drops, positive = gains
 const PRESETS = [-60, -40, -20, 0, 50, 100, 200];
 
-export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang }: SimulatorProps) {
+// Time presets in days
+const TIME_PRESETS = [
+  { label: 'Now', days: 0 },
+  { label: '1w', days: 7 },
+  { label: '1mo', days: 30 },
+  { label: '3mo', days: 90 },
+  { label: '6mo', days: 180 },
+  { label: '1yr', days: 365 },
+  { label: '2yr', days: 730 },
+];
+
+export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, simulatedDaysAhead, onSimulatedDaysAheadChange }: SimulatorProps) {
   const t = translations[lang];
   const s = t.simulator;
 
@@ -88,6 +101,82 @@ export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, l
       </div>
 
       <p className="text-sm text-gray-600 dark:text-gray-400">{s.subtitle}</p>
+
+      {/* ⏩ Time fast-forward */}
+      <Card className={cn(
+        'rounded-2xl border-2 transition-colors',
+        simulatedDaysAhead > 0
+          ? 'border-purple-400 dark:border-purple-600 bg-purple-50 dark:bg-purple-950'
+          : 'border-gray-200 dark:border-gray-700'
+      )}>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-bold text-gray-900 dark:text-white">{s.timeTitle}</div>
+              <div className="text-xs text-gray-500 mt-0.5">{s.timeSubtitle}</div>
+            </div>
+            {simulatedDaysAhead > 0 && (
+              <button
+                onClick={() => onSimulatedDaysAheadChange(0)}
+                className="text-xs text-purple-600 dark:text-purple-400 font-semibold hover:underline flex-shrink-0 ml-2"
+              >
+                {s.timeReset}
+              </button>
+            )}
+          </div>
+
+          {/* Current value display */}
+          <div className={cn(
+            'rounded-xl px-4 py-2.5 text-center font-black text-lg transition-colors',
+            simulatedDaysAhead > 0
+              ? 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300'
+              : 'bg-gray-100 dark:bg-gray-800 text-gray-500'
+          )}>
+            {s.timeDaysAhead(simulatedDaysAhead)}
+          </div>
+
+          <Slider
+            min={0}
+            max={730}
+            step={1}
+            value={[simulatedDaysAhead]}
+            onValueChange={([v]) => onSimulatedDaysAheadChange(v)}
+            className="w-full"
+          />
+
+          <div className="flex justify-between text-[10px] text-gray-400">
+            <span>Now</span>
+            <span>6mo</span>
+            <span>1yr</span>
+            <span>18mo</span>
+            <span>2yr</span>
+          </div>
+
+          {/* Quick presets */}
+          <div className="grid grid-cols-7 gap-1">
+            {TIME_PRESETS.map(p => (
+              <button
+                key={p.days}
+                onClick={() => onSimulatedDaysAheadChange(p.days)}
+                className={cn(
+                  'rounded-lg py-1.5 text-[10px] font-bold border transition-all',
+                  simulatedDaysAhead === p.days
+                    ? 'border-purple-500 bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300'
+                    : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-purple-300'
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {simulatedDaysAhead > 0 && (
+            <p className="text-[10px] text-purple-600 dark:text-purple-400 text-center leading-relaxed">
+              {s.timeNote}
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Slider card */}
       <Card className="rounded-2xl">
