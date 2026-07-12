@@ -34,11 +34,17 @@ export default function Index() {
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
   const [priceSourceOverride, setPriceSourceOverride] = useState<PriceSourceOverride>('auto');
   const [simulatedDaysAhead, setSimulatedDaysAhead] = useState(0);
+  const [simulatedPriceChangePct, setSimulatedPriceChangePct] = useState(0);
 
   const { data: priceData, isFetching: isPriceFetching, isSuccess: isPriceSettled } = useBtcPrice(priceSourceOverride);
   const liveBtcPrice = priceData?.priceUsd ?? MOCK_BTC_PRICE_USD;
   const kesRate = priceData?.kesRate ?? 130;
-  const btcPriceUsd = overridePrice ?? liveBtcPrice;
+  // Simulator price change takes precedence over the Settings manual override when active
+  const simulatorPrice = simulatedPriceChangePct !== 0
+    ? liveBtcPrice * (1 + simulatedPriceChangePct / 100)
+    : null;
+  const btcPriceUsd = simulatorPrice ?? overridePrice ?? liveBtcPrice;
+  const isSimulatorPrice = simulatorPrice !== null;
   const isPriceLive = priceData?.source === 'utxoracle';
   // Only show source badge once the fetch has settled — hides the "CACHED" flash on load
   const priceSource = isPriceFetching && !isPriceSettled ? 'loading' : (priceData?.source ?? 'mock');
@@ -150,6 +156,7 @@ export default function Index() {
     const fresh = resetWalletState();
     setWallet(fresh);
     setSimulatedDaysAhead(0);
+    setSimulatedPriceChangePct(0);
     setActiveTab('dashboard');
   }
 
@@ -193,9 +200,11 @@ export default function Index() {
             wallet={wallet}
             btcPriceUsd={btcPriceUsd}
             kesRate={kesRate}
-            isPriceLive={isPriceLive && overridePrice === null}
-            isOverridePrice={overridePrice !== null}
-            priceSource={overridePrice !== null ? 'utxoracle' : priceSource}
+            isPriceLive={isPriceLive && overridePrice === null && !isSimulatorPrice}
+            isOverridePrice={overridePrice !== null && !isSimulatorPrice}
+            isSimulatorPrice={isSimulatorPrice}
+            simulatedPriceChangePct={simulatedPriceChangePct}
+            priceSource={overridePrice !== null && !isSimulatorPrice ? 'utxoracle' : priceSource}
             lang={lang}
             simulatedDaysAhead={simulatedDaysAhead}
             onDraw={navigateToCreditDraw}
@@ -235,11 +244,13 @@ export default function Index() {
         {activeTab === 'simulator' && (
           <Simulator
             wallet={wallet}
-            btcPriceUsd={btcPriceUsd}
+            btcPriceUsd={liveBtcPrice}
             kesRate={kesRate}
             lang={lang}
             simulatedDaysAhead={simulatedDaysAhead}
             onSimulatedDaysAheadChange={setSimulatedDaysAhead}
+            simulatedPriceChangePct={simulatedPriceChangePct}
+            onSimulatedPriceChangePctChange={setSimulatedPriceChangePct}
           />
         )}
 

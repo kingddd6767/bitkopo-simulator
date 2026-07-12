@@ -5,6 +5,19 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.5.0] — 2026-07-12
+
+### Fixed
+- Simulator price change now actually affects the Dashboard — LTV meter, credit available, BTC value, and all alerts update live as you drag the price slider
+- Simulator receives `liveBtcPrice` as its baseline (not already-overridden price) so the % change always applies cleanly to the real price
+- Price chip on Dashboard shows the change percentage (e.g. `+100%` in green, `-40%` in red) when Simulator price is active, not just "SIM"
+
+### Changed
+- `simulatedPriceChangePct` lifted from local Simulator state to global Index.tsx state, so it persists when switching tabs
+- Demo reset now also resets the simulated price change back to 0%
+
+---
+
 ## [1.4.0] — 2026-07-12
 
 ### Added

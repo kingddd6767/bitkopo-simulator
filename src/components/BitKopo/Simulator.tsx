@@ -7,11 +7,13 @@ import { cn } from '@/lib/utils';
 
 interface SimulatorProps {
   wallet: WalletState;
-  btcPriceUsd: number;
+  btcPriceUsd: number;       // live/settings price — the baseline
   kesRate?: number;
   lang: Language;
   simulatedDaysAhead: number;
   onSimulatedDaysAheadChange: (days: number) => void;
+  simulatedPriceChangePct: number;
+  onSimulatedPriceChangePctChange: (pct: number) => void;
 }
 
 // Preset buttons: negative = drops, positive = gains
@@ -28,12 +30,12 @@ const TIME_PRESETS = [
   { label: '2yr', days: 730 },
 ];
 
-export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, simulatedDaysAhead, onSimulatedDaysAheadChange }: SimulatorProps) {
+export function Simulator({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, lang, simulatedDaysAhead, onSimulatedDaysAheadChange, simulatedPriceChangePct, onSimulatedPriceChangePctChange }: SimulatorProps) {
   const t = translations[lang];
   const s = t.simulator;
 
-  // changePct range: -80 to +300
-  const [changePct, setChangePct] = useState(0);
+  const changePct = simulatedPriceChangePct;
+  const setChangePct = onSimulatedPriceChangePctChange;
 
   const isUp = changePct > 0;
   const isDown = changePct < 0;

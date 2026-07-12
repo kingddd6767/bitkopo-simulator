@@ -13,6 +13,8 @@ interface DashboardProps {
   kesRate?: number;
   isPriceLive: boolean;
   isOverridePrice?: boolean;
+  isSimulatorPrice?: boolean;
+  simulatedPriceChangePct?: number;
   priceSource?: 'utxoracle' | 'cached' | 'mock' | 'loading';
   lang: Language;
   simulatedDaysAhead?: number;
@@ -30,6 +32,8 @@ export function Dashboard({
   kesRate = DEFAULT_USD_TO_KES,
   isPriceLive,
   isOverridePrice,
+  isSimulatorPrice = false,
+  simulatedPriceChangePct = 0,
   priceSource = 'mock',
   lang,
   simulatedDaysAhead = 0,
@@ -238,21 +242,35 @@ export function Dashboard({
       {/* BTC Price chip */}
       <div className={cn(
         'flex items-center gap-2 rounded-xl px-3 py-2',
-        isOverridePrice
+        isSimulatorPrice
           ? 'bg-purple-100 dark:bg-purple-950 border border-purple-300 dark:border-purple-700'
-          : 'bg-gray-100 dark:bg-gray-800'
+          : isOverridePrice
+            ? 'bg-purple-100 dark:bg-purple-950 border border-purple-300 dark:border-purple-700'
+            : 'bg-gray-100 dark:bg-gray-800'
       )}>
         <span className="text-orange-500 font-bold text-sm">₿</span>
         <span className="text-xs text-gray-600 dark:text-gray-400">
-          {isOverridePrice
-            ? (lang === 'en' ? 'Simulated price' : 'Bei iliyoigizwa')
-            : isPriceLive ? t.common.livePrice : t.common.mockPrice}:
+          {isSimulatorPrice
+            ? (lang === 'en' ? 'Sim price' : 'Bei ya sim')
+            : isOverridePrice
+              ? (lang === 'en' ? 'Simulated price' : 'Bei iliyoigizwa')
+              : isPriceLive ? t.common.livePrice : t.common.mockPrice}:
         </span>
         <span className="font-bold text-gray-900 dark:text-white text-sm">
-          ${btcPriceUsd.toLocaleString()} / KSh {Math.round(btcPriceKes).toLocaleString()}
+          ${Math.round(btcPriceUsd).toLocaleString()} / KSh {Math.round(btcPriceKes).toLocaleString()}
         </span>
         <span className="ml-auto flex items-center gap-1">
-          {isOverridePrice ? (
+          {isSimulatorPrice ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-purple-500" />
+              <span className={cn(
+                'text-[10px] font-semibold',
+                simulatedPriceChangePct > 0 ? 'text-emerald-600' : 'text-red-500'
+              )}>
+                {simulatedPriceChangePct > 0 ? `+${simulatedPriceChangePct}%` : `${simulatedPriceChangePct}%`}
+              </span>
+            </>
+          ) : isOverridePrice ? (
             <>
               <span className="w-2 h-2 rounded-full bg-purple-500" />
               <span className="text-[10px] text-purple-600 font-semibold">SIM</span>

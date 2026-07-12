@@ -11,6 +11,15 @@ import { Badge } from '@/components/ui/badge';
 // In-app changelog — keep in sync with CHANGELOG.md
 const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: '1.5.0',
+    date: '2026-07-12',
+    items: [
+      'Simulator price now affects Dashboard — LTV, credit, BTC value all update live',
+      'Price chip shows the % change (+100%, -40%) when Simulator is active',
+      'Simulated price persists when switching tabs',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-07-12',
     items: [
@@ -338,7 +347,7 @@ export function Settings({ wallet, lang, onUpdate, onReset, liveBtcPrice, kesRat
                 🔒 {t.noLiquidation}
               </Badge>
               <Badge variant="outline" className="font-mono text-xs">
-                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.0')}
+                v{(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.5.0')}
               </Badge>
             </div>
           </div>
