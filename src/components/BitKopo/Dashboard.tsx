@@ -58,7 +58,7 @@ export function Dashboard({
   const ltvStatus = getLtvStatus(ltv);
   const btcPriceKes = btcPriceUsd * kesRate;
 
-  // Low LTV alert — smart: repay nudge vs buy-more nudge depending on holding history
+  // Low LTV alert — smart nudge based on LTV, loan age, holding history
   const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
   const simulatedNowMs = Date.now() + simulatedDaysAhead * 24 * 60 * 60 * 1000;
   const lowLtvAlertType = getLowLtvAlertType(
@@ -66,12 +66,15 @@ export function Dashboard({
     wallet.alertThresholdLtv,
     wallet.alertEnabled,
     totalLoan,
+    wallet.btcSats,
+    creditAvailable,
     wallet.btcPurchaseHistory ?? [],
     wallet.loanDrawnAt ?? null,
     simulatedNowMs,
   );
-  const showLowLtvAlert = lowLtvAlertType !== 'none';
+  const showRepayOrDrawAlert = lowLtvAlertType === 'repayOrDraw';
   const showRepayAlert = lowLtvAlertType === 'repay';
+  const showDrawAvailableAlert = lowLtvAlertType === 'drawAvailable';
   const showBuyMoreAlert = lowLtvAlertType === 'buyMore';
 
   // High LTV info — educational, not a crisis
@@ -113,6 +116,69 @@ export function Dashboard({
 
   return (
     <div className="space-y-4 pb-6">
+
+      {/* 🏦 Draw available — has BTC, no loan yet */}
+      {showDrawAvailableAlert && (
+        <div className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-400 dark:border-emerald-700 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">🏦</span>
+            <div className="flex-1">
+              <p className="font-bold text-emerald-800 dark:text-emerald-200 text-sm">
+                {lang === 'en'
+                  ? `You have KSh ${formatKes(creditAvailable)} available to borrow`
+                  : `Una KSh ${formatKes(creditAvailable)} inayopatikana kukopa`}
+              </p>
+              <p className="text-emerald-700 dark:text-emerald-300 text-xs mt-1 leading-relaxed">
+                {lang === 'en'
+                  ? 'Your Bitcoin is your collateral. Draw KES when you need cash — your Bitcoin stays safe.'
+                  : 'Bitcoin yako ni dhamana yako. Chukua KES unapohitaji pesa — Bitcoin yako inabaki salama.'}
+              </p>
+              <Button
+                size="sm"
+                className="mt-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                onClick={onDraw}
+              >
+                💸 {d.drawKes}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🎯 LTV < 10% — great time to repay OR draw more */}
+      {showRepayOrDrawAlert && (
+        <div className="bg-blue-50 dark:bg-blue-950 border border-blue-400 dark:border-blue-700 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">🎯</span>
+            <div className="flex-1">
+              <p className="font-bold text-blue-800 dark:text-blue-200 text-sm">
+                {lang === 'en'
+                  ? `Your LTV is only ${currentLtvPct}% — your Bitcoin has grown`
+                  : `LTV yako ni ${currentLtvPct}% tu — Bitcoin yako imekua`}
+              </p>
+              <p className="text-blue-700 dark:text-blue-300 text-xs mt-1 leading-relaxed">
+                {lang === 'en'
+                  ? `You're very well collateralised. Good time to clear your loan — or draw KSh ${formatKes(creditAvailable)} more against your gains.`
+                  : `Uko na dhamana nzuri sana. Wakati mzuri wa kulipa mkopo — au kuchukua KSh ${formatKes(creditAvailable)} zaidi dhidi ya faida zako.`}
+              </p>
+              <div className="flex gap-2 mt-3 flex-wrap">
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-xs h-8" onClick={onRepay}>
+                  💰 {d.repay}
+                </Button>
+                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8" onClick={onDraw}>
+                  💸 {lang === 'en' ? 'Draw more' : 'Chukua zaidi'}
+                </Button>
+                {canLowerThreshold && (
+                  <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 dark:text-blue-300 text-xs h-8"
+                    onClick={() => onUpdateWallet({ alertThresholdLtv: lowerThreshold })}>
+                    🔔 {lang === 'en' ? `Lower alert to ${lowerThreshold}%` : `Punguza hadi ${lowerThreshold}%`}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 🎉 Low LTV repay alert — held for a while, good time to pay down loan */}
       {showRepayAlert && (

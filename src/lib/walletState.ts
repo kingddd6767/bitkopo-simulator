@@ -253,33 +253,51 @@ export function daysSinceLoanDrawn(loanDrawnAt: number | null, nowMs = Date.now(
 //   - The loan has existed for at least LOAN_DAYS_MIN (not just drawn today)
 export const HOLD_DAYS_MIN = 30;   // must have held without buying for 30+ days
 export const LOAN_DAYS_MIN = 14;   // loan must be at least 14 days old
+export const LOW_LTV_THRESHOLD = 0.10; // below 10% = very well collateralised
 
-export type LowLtvAlertType = 'repay' | 'buyMore' | 'none';
+// Alert types:
+//  'repayOrDraw' — LTV < 10%, loan exists, held a while → best time to repay OR draw more
+//  'repay'       — LTV below threshold but ≥ 10%, loan exists, held a while → good time to repay
+//  'drawAvailable' — no loan, has BTC → nudge to use available credit
+//  'buyMore'     — LTV low but recently bought or fresh loan → keep stacking
+//  'none'        — no alert
+export type LowLtvAlertType = 'repayOrDraw' | 'repay' | 'drawAvailable' | 'buyMore' | 'none';
 
 export function getLowLtvAlertType(
   ltv: number,
   alertThresholdLtv: number,
   alertEnabled: boolean,
   totalLoan: number,
+  btcSats: number,
+  creditAvailable: number,
   btcPurchaseHistory: BtcPurchase[],
   loanDrawnAt: number | null,
   nowMs = Date.now(),
 ): LowLtvAlertType {
-  if (!alertEnabled || ltv * 100 > alertThresholdLtv) return 'none';
+  // No BTC at all — nothing to show
+  if (btcSats <= 0) return 'none';
 
-  // No loan → don't show anything
-  if (totalLoan <= 0) return 'none';
+  // No loan — nudge to use available credit if they have meaningful BTC
+  if (totalLoan <= 0) {
+    if (!alertEnabled) return 'none';
+    if (creditAvailable >= 100) return 'drawAvailable';
+    return 'none';
+  }
+
+  // Has a loan — only fire if LTV is below the alert threshold
+  if (!alertEnabled || ltv * 100 > alertThresholdLtv) return 'none';
 
   const daysSinceBuy = daysSinceLastPurchase(btcPurchaseHistory, nowMs);
   const daysSinceDraw = daysSinceLoanDrawn(loanDrawnAt, nowMs);
 
-  // Recently bought BTC (within HOLD_DAYS_MIN) — they're in savings mode
   const recentlyBought = daysSinceBuy !== null && daysSinceBuy < HOLD_DAYS_MIN;
-  // Loan is brand new (within LOAN_DAYS_MIN)
   const freshLoan = daysSinceDraw === null || daysSinceDraw < LOAN_DAYS_MIN;
 
   if (recentlyBought || freshLoan) return 'buyMore';
-  return 'repay';
+
+  // Held long enough — now check how low the LTV is
+  if (ltv < LOW_LTV_THRESHOLD) return 'repayOrDraw'; // < 10%: both options make sense
+  return 'repay';                                      // 10–threshold%: lean toward repay
 }
 
 // Generate random M-Pesa reference

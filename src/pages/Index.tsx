@@ -63,45 +63,55 @@ export default function Index() {
 
   // No live interest accrual ticker — interest is shown as static daily/monthly estimates
 
+  // simNow() returns current time shifted by the demo clock offset
+  // All transactions are stamped with this so history reflects simulated time
+  function simNow() {
+    return Date.now() + simulatedDaysAhead * 24 * 60 * 60 * 1000;
+  }
+
   function makeTxId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
 
   // Handlers
   function handleBuy(kesAmount: number, satsAmount: number, ref?: string) {
-    const tx = { id: makeTxId(), type: 'btc_buy' as const, timestampMs: Date.now(), kesAmount: -kesAmount, satsAmount, ref };
+    const now = simNow();
+    const tx = { id: makeTxId(), type: 'btc_buy' as const, timestampMs: now, kesAmount: -kesAmount, satsAmount, ref };
     updateWallet(prev => ({
       ...prev,
       mpesaBalance: prev.mpesaBalance - kesAmount,
       btcSats: prev.btcSats + satsAmount,
-      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats: satsAmount, timestampMs: Date.now() }],
+      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats: satsAmount, timestampMs: now }],
       txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
   function handleSimDeposit(sats: number, type: 'btc_deposit' | 'btc_lightning' = 'btc_deposit') {
-    const tx = { id: makeTxId(), type, timestampMs: Date.now(), satsAmount: sats };
+    const now = simNow();
+    const tx = { id: makeTxId(), type, timestampMs: now, satsAmount: sats };
     updateWallet(prev => ({
       ...prev,
       btcSats: prev.btcSats + sats,
-      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats, timestampMs: Date.now() }],
+      btcPurchaseHistory: [...(prev.btcPurchaseHistory ?? []), { sats, timestampMs: now }],
       txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
   function handleDraw(kesAmount: number, ref?: string) {
-    const tx = { id: makeTxId(), type: 'credit_draw' as const, timestampMs: Date.now(), kesAmount, ref };
+    const now = simNow();
+    const tx = { id: makeTxId(), type: 'credit_draw' as const, timestampMs: now, kesAmount, ref };
     updateWallet(prev => ({
       ...prev,
       loanBalanceKes: prev.loanBalanceKes + kesAmount,
       mpesaBalance: prev.mpesaBalance + kesAmount,
-      lastInterestUpdate: Date.now(),
-      loanDrawnAt: prev.loanDrawnAt ?? Date.now(),
+      lastInterestUpdate: now,
+      loanDrawnAt: prev.loanDrawnAt ?? now,
       txHistory: [...(prev.txHistory ?? []), tx],
     }));
   }
 
   function handleRepay(kesAmount: number, ref?: string) {
+    const now = simNow();
     updateWallet(prev => {
       const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
       const actualRepay = Math.min(kesAmount, totalLoan);
@@ -118,13 +128,13 @@ export default function Index() {
       }
       principalLeft = Math.max(0, principalLeft - remaining);
 
-      const tx = { id: makeTxId(), type: 'credit_repay' as const, timestampMs: Date.now(), kesAmount: -actualRepay, ref };
+      const tx = { id: makeTxId(), type: 'credit_repay' as const, timestampMs: now, kesAmount: -actualRepay, ref };
       return {
         ...prev,
         mpesaBalance: prev.mpesaBalance - actualRepay,
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
-        lastInterestUpdate: Date.now(),
+        lastInterestUpdate: now,
         loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
         txHistory: [...(prev.txHistory ?? []), tx],
       };
@@ -132,6 +142,7 @@ export default function Index() {
   }
 
   function handleRepayWithBtc(sats: number) {
+    const now = simNow();
     updateWallet(prev => {
       const btcValueKes = (sats / 100_000_000) * btcPriceUsd * kesRate;
       const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
@@ -147,13 +158,13 @@ export default function Index() {
         remaining = 0;
       }
       principalLeft = Math.max(0, principalLeft - remaining);
-      const tx = { id: makeTxId(), type: 'credit_repay_btc' as const, timestampMs: Date.now(), satsAmount: -sats, kesAmount: -actualRepay };
+      const tx = { id: makeTxId(), type: 'credit_repay_btc' as const, timestampMs: now, satsAmount: -sats, kesAmount: -actualRepay };
       return {
         ...prev,
         btcSats: prev.btcSats - sats,
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
-        lastInterestUpdate: Date.now(),
+        lastInterestUpdate: now,
         loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
         txHistory: [...(prev.txHistory ?? []), tx],
       };
@@ -161,8 +172,8 @@ export default function Index() {
   }
 
   function handleMpesaSend(kesAmount: number, phone: string) {
-    const ref = Math.random().toString(36).slice(2, 8).toUpperCase();
-    const tx = { id: makeTxId(), type: 'mpesa_send' as const, timestampMs: Date.now(), kesAmount: -kesAmount, ref: phone };
+    const now = simNow();
+    const tx = { id: makeTxId(), type: 'mpesa_send' as const, timestampMs: now, kesAmount: -kesAmount, ref: phone };
     updateWallet(prev => ({
       ...prev,
       mpesaBalance: prev.mpesaBalance - kesAmount,
@@ -171,7 +182,8 @@ export default function Index() {
   }
 
   function handleWithdraw(sats: number, destination: string) {
-    const tx = { id: makeTxId(), type: 'btc_withdraw' as const, timestampMs: Date.now(), satsAmount: -sats, ref: destination };
+    const now = simNow();
+    const tx = { id: makeTxId(), type: 'btc_withdraw' as const, timestampMs: now, satsAmount: -sats, ref: destination };
     updateWallet(prev => ({
       ...prev,
       btcSats: prev.btcSats - sats,

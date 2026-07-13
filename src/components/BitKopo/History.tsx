@@ -32,12 +32,6 @@ const TX_COLOR: Record<TxType, string> = {
   mpesa_send: 'bg-green-600',
 };
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-function displayMs(timestampMs: number, simulatedDaysAhead: number): number {
-  return timestampMs + simulatedDaysAhead * MS_PER_DAY;
-}
-
 function formatDate(ms: number): string {
   const d = new Date(ms);
   return d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -48,10 +42,12 @@ function formatTime(ms: number): string {
   return d.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
 }
 
-function groupByDate(txs: Transaction[], simulatedDaysAhead: number): { date: string; items: Transaction[] }[] {
+function groupByDate(txs: Transaction[]): { date: string; items: Transaction[] }[] {
   const map = new Map<string, Transaction[]>();
-  for (const tx of [...txs].reverse()) {
-    const key = formatDate(displayMs(tx.timestampMs, simulatedDaysAhead));
+  // Sort by actual stored timestamp descending
+  const sorted = [...txs].sort((a, b) => b.timestampMs - a.timestampMs);
+  for (const tx of sorted) {
+    const key = formatDate(tx.timestampMs);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(tx);
   }
@@ -81,7 +77,7 @@ export function History({ txHistory, lang, simulatedDaysAhead = 0 }: HistoryProp
     );
   }
 
-  const groups = groupByDate(txHistory, simulatedDaysAhead);
+  const groups = groupByDate(txHistory);
 
   return (
     <div className="space-y-4 pb-6">
@@ -94,25 +90,23 @@ export function History({ txHistory, lang, simulatedDaysAhead = 0 }: HistoryProp
         <span className="ml-auto text-xs text-gray-400 font-medium">{txHistory.length} {lang === 'en' ? 'transactions' : 'miamala'}</span>
       </div>
 
-      {/* Sim time badge */}
+      {/* Sim time note */}
       {simulatedDaysAhead > 0 && (
         <div className="bg-purple-50 dark:bg-purple-950 border border-purple-300 dark:border-purple-700 rounded-xl px-3 py-2 text-xs text-purple-700 dark:text-purple-300 font-medium text-center">
-          ⏩ {lang === 'en' ? `Dates shown ${simulatedDaysAhead} day${simulatedDaysAhead !== 1 ? 's' : ''} ahead (demo clock)` : `Tarehe zinaonyeshwa siku ${simulatedDaysAhead} mbele (saa ya demo)`}
+          ⏩ {lang === 'en' ? 'Transactions are stamped with simulated time' : 'Miamala imewekwa alama kwa wakati wa simulizi'}
         </div>
       )}
 
       {groups.map(group => (
         <div key={group.date}>
-          {/* Date divider */}
           <div className="flex items-center gap-2 mb-2">
             <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
             <span className="text-xs text-gray-400 font-semibold px-2">{group.date}</span>
             <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
           </div>
-
           <div className="space-y-2">
             {group.items.map(tx => (
-              <TxRow key={tx.id} tx={tx} lang={lang} h={h} simulatedDaysAhead={simulatedDaysAhead} />
+              <TxRow key={tx.id} tx={tx} lang={lang} h={h} />
             ))}
           </div>
         </div>
@@ -121,11 +115,10 @@ export function History({ txHistory, lang, simulatedDaysAhead = 0 }: HistoryProp
   );
 }
 
-function TxRow({ tx, lang, h, simulatedDaysAhead }: { tx: Transaction; lang: Language; h: typeof translations['en']['history']; simulatedDaysAhead: number }) {
+function TxRow({ tx, lang, h }: { tx: Transaction; lang: Language; h: typeof translations['en']['history'] }) {
   const icon = TX_ICON[tx.type];
   const color = TX_COLOR[tx.type];
   const label = h[tx.type];
-  const shiftedMs = displayMs(tx.timestampMs, simulatedDaysAhead);
 
   return (
     <Card className="rounded-2xl overflow-hidden">
@@ -140,7 +133,7 @@ function TxRow({ tx, lang, h, simulatedDaysAhead }: { tx: Transaction; lang: Lan
           <div className="flex-1 min-w-0">
             <div className="font-bold text-sm text-gray-900 dark:text-white">{label}</div>
             <div className="text-xs text-gray-400 mt-0.5">
-              {formatTime(shiftedMs)}
+              {formatTime(tx.timestampMs)}
               {tx.ref && (
                 <span className="ml-2 font-mono text-[10px] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">
                   {tx.ref.length > 20 ? tx.ref.slice(0, 12) + '…' : tx.ref}
