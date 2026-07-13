@@ -235,8 +235,10 @@ export function getLtvStatusLabel(status: LtvStatus, t: Record<string, string>):
 // How many days since the most recent BTC purchase (null = never bought)
 // nowMs allows simulated time to be injected (demo fast-forward)
 export function daysSinceLastPurchase(history: BtcPurchase[], nowMs = Date.now()): number | null {
-  if (history.length === 0) return null;
-  const lastMs = history[history.length - 1].timestampMs;
+  // Filter out any malformed entries (e.g. stale localStorage from older versions)
+  const valid = history.filter(p => p && typeof p.timestampMs === 'number');
+  if (valid.length === 0) return null;
+  const lastMs = valid[valid.length - 1].timestampMs;
   return (nowMs - lastMs) / (1000 * 60 * 60 * 24);
 }
 
