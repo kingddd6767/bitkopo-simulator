@@ -149,23 +149,27 @@ export function maxBorrowKes(btcSats: number, btcPriceUsd: number, currentLoanKe
 }
 
 // Interest accrual
-// In demo mode: 1 real second = 1 day of interest
-export function accrueInterest(state: WalletState): WalletState {
-  const now = Date.now();
-  const elapsedMs = now - state.lastInterestUpdate;
-  if (state.loanBalanceKes <= 0 || elapsedMs <= 0) {
-    return { ...state, lastInterestUpdate: now };
+// Computes how much interest would accrue over a given number of days on the current loan.
+// Used both for committing interest before transactions and for display in the simulator.
+export function computeInterestForDays(loanBalanceKes: number, interestAccruedKes: number, days: number): number {
+  if (loanBalanceKes <= 0 || days <= 0) return 0;
+  const totalLoan = loanBalanceKes + interestAccruedKes;
+  // Compound daily: totalLoan * ((1 + r)^days - 1)
+  return totalLoan * (Math.pow(1 + DAILY_INTEREST_RATE, days) - 1);
+}
+
+// Commits accrued interest into wallet state up to nowMs (simulated or real).
+// Call this before any transaction that changes the loan balance.
+export function accrueInterestToNow(state: WalletState, nowMs: number): WalletState {
+  if (state.loanBalanceKes <= 0 || nowMs <= state.lastInterestUpdate) {
+    return { ...state, lastInterestUpdate: nowMs };
   }
-
-  // Each real millisecond = 1 day in demo
-  const demoElapsedDays = elapsedMs / 1000; // 1 second = 1 day
-  const totalLoan = state.loanBalanceKes + state.interestAccruedKes;
-  const newInterest = totalLoan * DAILY_INTEREST_RATE * demoElapsedDays;
-
+  const elapsedDays = (nowMs - state.lastInterestUpdate) / (1000 * 60 * 60 * 24);
+  const newInterest = computeInterestForDays(state.loanBalanceKes, state.interestAccruedKes, elapsedDays);
   return {
     ...state,
     interestAccruedKes: state.interestAccruedKes + newInterest,
-    lastInterestUpdate: now,
+    lastInterestUpdate: nowMs,
   };
 }
 

@@ -126,7 +126,7 @@ export function Onboarding({ lang, onComplete }: OnboardingProps) {
         </Button>
 
         <div className="mt-8 text-center">
-          <div className="text-2xl font-black text-orange-400">₿itKopo</div>
+          <div className="text-2xl font-black text-orange-400">BitKopo <span className="text-base text-purple-400">Simulator</span></div>
           <div className="text-xs text-gray-500 mt-1">{t.appTagline}</div>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function Onboarding({ lang, onComplete }: OnboardingProps) {
       )}
 
       <div className="mt-8 text-center">
-        <div className="text-2xl font-black text-orange-400">₿itKopo</div>
+        <div className="text-2xl font-black text-orange-400">BitKopo <span className="text-base text-purple-400">Simulator</span></div>
         <div className="text-xs text-gray-500 mt-1">{t.appTagline}</div>
       </div>
     </div>

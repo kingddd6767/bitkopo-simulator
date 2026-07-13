@@ -5,6 +5,20 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.4.0] — 2026-07-13
+
+### Added
+- **Simulated interest accrual** — interest now compounds over `simulatedDaysAhead` days using `computeInterestForDays()`; outstanding loan card shows simulated total with a purple ⏩ note showing how much is accrued interest
+- **Interest committed on transactions** — draw/repay/repayWithBtc all call `accrueInterestToNow(prev, simNow())` before applying, so the loan balance is always accurate at the moment of the transaction
+- **SIMULATION branding** — "SIMULATION" badge next to BitKopo name on Dashboard; "₿itKopo Simulator" on Onboarding; simulation disclaimer footer on Dashboard; page title updated to "BitKopo Simulator"
+
+### Changed
+- Package name renamed from `mkstack` to `bitkopo-simulator`
+- `accrueInterest()` replaced with `accrueInterestToNow(state, nowMs)` — takes explicit simulated timestamp instead of `Date.now()`
+- AGENTS.md project context updated to reflect simulator identity
+
+---
+
 ## [1.3.0] — 2026-07-13
 
 ### Added

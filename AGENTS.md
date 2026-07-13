@@ -4,9 +4,11 @@
 
 ## What Is BitKopo?
 
-**BitKopo** is a mobile-first Bitcoin savings & credit demo app for Kenya. The tagline is *"Bitcoin Savings & Credit for Kenya"*. The core pitch: users deposit Bitcoin as collateral and borrow KES (Kenyan Shillings) against it — **with no liquidation, ever**. If the LTV goes too high, new draws are blocked but existing Bitcoin is never sold. Users repay via M-Pesa or by burning a small amount of BTC collateral.
+**BitKopo Simulator** is a mobile-first interactive simulation of the BitKopo Bitcoin savings & credit product for Kenya. The tagline is *"Bitcoin Savings & Credit for Kenya"*. The core pitch: users deposit Bitcoin as collateral and borrow KES (Kenyan Shillings) against it — **with no liquidation, ever**.
 
-The app is a **fully client-side demo** — all state is in `localStorage`, all transactions are simulated. It is not connected to any real wallet or payment network (yet).
+This project is the **simulator / demo** — not the real product. All state is in `localStorage`, all transactions are simulated, no real Bitcoin or money is involved. It is used to demonstrate and explain how the real BitKopo product will work.
+
+The package name is `bitkopo-simulator`. The deployed URL should reflect this is a simulator (e.g. `bitkopo-simulator.shakespeare.wtf` or similar).
 
 ---
 

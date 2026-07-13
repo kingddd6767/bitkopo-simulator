@@ -7,6 +7,7 @@ import {
   loadWalletState,
   saveWalletState,
   resetWalletState,
+  accrueInterestToNow,
 } from '@/lib/walletState';
 import { Language } from '@/lib/translations';
 import { Onboarding } from '@/components/BitKopo/Onboarding';
@@ -25,8 +26,8 @@ const MOCK_BTC_PRICE_USD = 108000;
 
 export default function Index() {
   useSeoMeta({
-    title: 'BitKopo — Bitcoin Savings & Credit for Kenya',
-    description: 'Borrow against your Bitcoin without selling. No liquidation, ever. The safest Bitcoin-backed credit for Kenya.',
+    title: 'BitKopo Simulator — Bitcoin Savings & Credit for Kenya',
+    description: 'Interactive demo of BitKopo — borrow against your Bitcoin without selling. No liquidation, ever. This is a simulation only.',
   });
 
   const [wallet, setWallet] = useState<WalletState>(() => loadWalletState());
@@ -100,23 +101,26 @@ export default function Index() {
   function handleDraw(kesAmount: number, ref?: string) {
     const now = simNow();
     const tx = { id: makeTxId(), type: 'credit_draw' as const, timestampMs: now, kesAmount, ref };
-    updateWallet(prev => ({
-      ...prev,
-      loanBalanceKes: prev.loanBalanceKes + kesAmount,
-      mpesaBalance: prev.mpesaBalance + kesAmount,
-      lastInterestUpdate: now,
-      loanDrawnAt: prev.loanDrawnAt ?? now,
-      txHistory: [...(prev.txHistory ?? []), tx],
-    }));
+    updateWallet(prev => {
+      const accrued = accrueInterestToNow(prev, now);
+      return {
+        ...accrued,
+        loanBalanceKes: accrued.loanBalanceKes + kesAmount,
+        mpesaBalance: accrued.mpesaBalance + kesAmount,
+        loanDrawnAt: accrued.loanDrawnAt ?? now,
+        txHistory: [...(accrued.txHistory ?? []), tx],
+      };
+    });
   }
 
   function handleRepay(kesAmount: number, ref?: string) {
     const now = simNow();
     updateWallet(prev => {
-      const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
+      const prev2 = accrueInterestToNow(prev, now);
+      const totalLoan = prev2.loanBalanceKes + prev2.interestAccruedKes;
       const actualRepay = Math.min(kesAmount, totalLoan);
-      let interestLeft = prev.interestAccruedKes;
-      let principalLeft = prev.loanBalanceKes;
+      let interestLeft = prev2.interestAccruedKes;
+      let principalLeft = prev2.loanBalanceKes;
       let remaining = actualRepay;
 
       if (remaining >= interestLeft) {
@@ -130,13 +134,12 @@ export default function Index() {
 
       const tx = { id: makeTxId(), type: 'credit_repay' as const, timestampMs: now, kesAmount: -actualRepay, ref };
       return {
-        ...prev,
-        mpesaBalance: prev.mpesaBalance - actualRepay,
+        ...prev2,
+        mpesaBalance: prev2.mpesaBalance - actualRepay,
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
-        lastInterestUpdate: now,
-        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
-        txHistory: [...(prev.txHistory ?? []), tx],
+        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev2.loanDrawnAt,
+        txHistory: [...(prev2.txHistory ?? []), tx],
       };
     });
   }
@@ -144,11 +147,12 @@ export default function Index() {
   function handleRepayWithBtc(sats: number) {
     const now = simNow();
     updateWallet(prev => {
+      const prev2 = accrueInterestToNow(prev, now);
       const btcValueKes = (sats / 100_000_000) * btcPriceUsd * kesRate;
-      const totalLoan = prev.loanBalanceKes + prev.interestAccruedKes;
+      const totalLoan = prev2.loanBalanceKes + prev2.interestAccruedKes;
       const actualRepay = Math.min(btcValueKes, totalLoan);
-      let interestLeft = prev.interestAccruedKes;
-      let principalLeft = prev.loanBalanceKes;
+      let interestLeft = prev2.interestAccruedKes;
+      let principalLeft = prev2.loanBalanceKes;
       let remaining = actualRepay;
       if (remaining >= interestLeft) {
         remaining -= interestLeft;
@@ -160,13 +164,12 @@ export default function Index() {
       principalLeft = Math.max(0, principalLeft - remaining);
       const tx = { id: makeTxId(), type: 'credit_repay_btc' as const, timestampMs: now, satsAmount: -sats, kesAmount: -actualRepay };
       return {
-        ...prev,
-        btcSats: prev.btcSats - sats,
+        ...prev2,
+        btcSats: prev2.btcSats - sats,
         loanBalanceKes: principalLeft,
         interestAccruedKes: interestLeft,
-        lastInterestUpdate: now,
-        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev.loanDrawnAt,
-        txHistory: [...(prev.txHistory ?? []), tx],
+        loanDrawnAt: principalLeft <= 0 && interestLeft <= 0 ? null : prev2.loanDrawnAt,
+        txHistory: [...(prev2.txHistory ?? []), tx],
       };
     });
   }

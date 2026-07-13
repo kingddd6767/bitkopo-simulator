@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, getLowLtvAlertType, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES } from '@/lib/walletState';
+import { WalletState, formatKes, formatBtc, formatSats, satsToKes, calculateLtv, maxBorrowKes, getLtvStatus, getLowLtvAlertType, computeInterestForDays, DAILY_INTEREST_RATE, DEFAULT_USD_TO_KES } from '@/lib/walletState';
 import { translations, Language } from '@/lib/translations';
 import { LtvMeter } from './LtvMeter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,11 +52,23 @@ export function Dashboard({
   const d = t.dashboard;
 
   const btcValueKes = satsToKes(wallet.btcSats, btcPriceUsd, kesRate);
-  const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes;
-  const ltv = calculateLtv(totalLoan, wallet.btcSats, btcPriceUsd, kesRate);
-  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, totalLoan, kesRate);
-  const ltvStatus = getLtvStatus(ltv);
+  const totalLoan = wallet.loanBalanceKes + wallet.interestAccruedKes; // stored (real)
   const btcPriceKes = btcPriceUsd * kesRate;
+
+  // Interest — simulated if demo clock is shifted, otherwise use stored value
+  const simInterestAccrued = simulatedDaysAhead > 0
+    ? wallet.interestAccruedKes + computeInterestForDays(wallet.loanBalanceKes, wallet.interestAccruedKes, simulatedDaysAhead)
+    : wallet.interestAccruedKes;
+  const simTotalLoan = wallet.loanBalanceKes + simInterestAccrued;
+
+  // LTV and credit use simulated loan total
+  const ltv = calculateLtv(simTotalLoan, wallet.btcSats, btcPriceUsd, kesRate);
+  const creditAvailable = maxBorrowKes(wallet.btcSats, btcPriceUsd, simTotalLoan, kesRate);
+  const ltvStatus = getLtvStatus(ltv);
+
+  // Static daily/monthly interest estimates
+  const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
+  const monthlyInterestKes = dailyInterestKes * 30;
 
   // Low LTV alert — smart nudge based on LTV, loan age, holding history
   const currentLtvPct = parseFloat((ltv * 100).toFixed(1));
@@ -65,7 +77,7 @@ export function Dashboard({
     ltv,
     wallet.alertThresholdLtv,
     wallet.alertEnabled,
-    totalLoan,
+    simTotalLoan,
     wallet.btcSats,
     creditAvailable,
     wallet.btcPurchaseHistory ?? [],
@@ -78,14 +90,10 @@ export function Dashboard({
   const showBuyMoreAlert = lowLtvAlertType === 'buyMore';
 
   // High LTV info — educational, not a crisis
-  const showHighLtvInfo = totalLoan > 0 && ltvStatus === 'danger';
+  const showHighLtvInfo = simTotalLoan > 0 && ltvStatus === 'danger';
 
   const canLowerThreshold = wallet.alertThresholdLtv > 10;
   const lowerThreshold = Math.max(10, wallet.alertThresholdLtv - 5);
-
-  // Static interest estimates (no live accrual)
-  const dailyInterestKes = wallet.loanBalanceKes * DAILY_INTEREST_RATE;
-  const monthlyInterestKes = dailyInterestKes * 30;
 
   // M-Pesa card expanded send state
   const [mpesaExpanded, setMpesaExpanded] = useState(false);
@@ -301,7 +309,12 @@ export function Dashboard({
             <span className="text-white font-black text-sm">₿</span>
           </div>
           <div>
-            <div className="font-black text-lg leading-none text-gray-900 dark:text-white">BitKopo</div>
+            <div className="font-black text-lg leading-none text-gray-900 dark:text-white">
+              BitKopo
+              <span className="ml-2 text-[10px] font-bold bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300 px-1.5 py-0.5 rounded-full align-middle">
+                SIMULATION
+              </span>
+            </div>
             <div className="text-xs text-gray-500">{t.appTagline}</div>
           </div>
         </div>
@@ -540,8 +553,13 @@ export function Dashboard({
             <CardContent className="p-4">
               <div className="text-xs text-gray-500 dark:text-gray-400">{d.outstandingLoan}</div>
               <div className="text-xl font-bold text-gray-900 dark:text-white mt-1">
-                KSh {formatKes(wallet.loanBalanceKes)}
+                KSh {formatKes(simTotalLoan)}
               </div>
+              {simulatedDaysAhead > 0 && simInterestAccrued > wallet.interestAccruedKes && (
+                <div className="text-[10px] text-purple-500 mt-1">
+                  ⏩ incl. KSh {formatKes(simInterestAccrued - wallet.interestAccruedKes)} interest
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card className="rounded-2xl">
@@ -587,7 +605,7 @@ export function Dashboard({
           </Button>
           <Button
             onClick={onRepay}
-            disabled={totalLoan <= 0}
+            disabled={simTotalLoan <= 0}
             variant="outline"
             className="h-14 flex-col rounded-2xl text-sm font-bold border-2"
           >
@@ -624,6 +642,16 @@ export function Dashboard({
           </CardContent>
         </Card>
       )}
+
+      {/* Simulation disclaimer */}
+      <div className="mt-2 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 px-4 py-3 text-center">
+        <p className="text-xs text-gray-400 dark:text-gray-500">
+          🧪 <span className="font-semibold text-gray-500 dark:text-gray-400">{lang === 'en' ? 'This is a simulation.' : 'Hii ni simulizi.'}</span>
+          {' '}{lang === 'en'
+            ? 'No real Bitcoin or money is involved. BitKopo is coming soon.'
+            : 'Hakuna Bitcoin au pesa halisi inayohusika. BitKopo inakuja hivi karibuni.'}
+        </p>
+      </div>
     </div>
   );
 }
