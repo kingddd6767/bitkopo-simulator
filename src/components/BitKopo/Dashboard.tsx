@@ -540,39 +540,66 @@ export function Dashboard({
 
       {/* Credit Stats Grid */}
       {wallet.btcSats > 0 && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-3">
+          {/* Loan breakdown — full width */}
           <Card className="rounded-2xl">
             <CardContent className="p-4">
-              <div className="text-xs text-gray-500 dark:text-gray-400">{d.creditAvailable}</div>
-              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-                KSh {formatKes(creditAvailable)}
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="rounded-2xl">
-            <CardContent className="p-4">
-              <div className="text-xs text-gray-500 dark:text-gray-400">{d.outstandingLoan}</div>
-              <div className="text-xl font-bold text-gray-900 dark:text-white mt-1">
-                KSh {formatKes(simTotalLoan)}
-              </div>
-              {simulatedDaysAhead > 0 && simInterestAccrued > wallet.interestAccruedKes && (
-                <div className="text-[10px] text-purple-500 mt-1">
-                  ⏩ incl. KSh {formatKes(simInterestAccrued - wallet.interestAccruedKes)} interest
+              <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">{d.outstandingLoan}</div>
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">{lang === 'en' ? 'Principal' : 'Mkopo'}</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">KSh {formatKes(wallet.loanBalanceKes)}</span>
                 </div>
-              )}
+                <div className="flex justify-between items-center text-sm">
+                  <span className={simInterestAccrued > 0 ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-gray-400 dark:text-gray-500'}>
+                    {lang === 'en' ? '⚡ Interest owed' : '⚡ Riba inayodaiwa'}
+                  </span>
+                  <span className={`font-semibold ${simInterestAccrued > 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-gray-400'}`}>
+                    KSh {formatKes(simInterestAccrued)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 pt-1.5">
+                  <span className="font-bold text-gray-900 dark:text-white text-sm">{lang === 'en' ? 'Total owed' : 'Jumla inayodaiwa'}</span>
+                  <span className="font-black text-gray-900 dark:text-white text-lg">KSh {formatKes(simTotalLoan)}</span>
+                </div>
+                {simInterestAccrued > 0 && (
+                  <div className="text-[10px] text-yellow-600 dark:text-yellow-500 bg-yellow-50 dark:bg-yellow-950 rounded-lg px-2 py-1 mt-1">
+                    {lang === 'en' ? '⚡ When you repay, interest is cleared first' : '⚡ Unapolipa, riba hulipwa kwanza'}
+                  </div>
+                )}
+                {simulatedDaysAhead > 0 && simInterestAccrued > wallet.interestAccruedKes && (
+                  <div className="text-[10px] text-purple-500 mt-1">
+                    ⏩ incl. KSh {formatKes(simInterestAccrued - wallet.interestAccruedKes)} projected interest
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
-          <Card className="rounded-2xl">
-            <CardContent className="p-4">
-              <div className="text-xs text-gray-500 dark:text-gray-400">{d.dailyInterest}</div>
-              <div className="text-xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-                KSh {formatKes(dailyInterestKes)}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">
-                {d.monthlyInterest}: KSh {formatKes(monthlyInterestKes)}
-              </div>
-            </CardContent>
-          </Card>
+
+          {/* Credit available + small stats row */}
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="rounded-2xl">
+              <CardContent className="p-4">
+                <div className="text-xs text-gray-500 dark:text-gray-400">{d.creditAvailable}</div>
+                <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                  KSh {formatKes(creditAvailable)}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="rounded-2xl">
+              <CardContent className="p-4">
+                <div className="text-xs text-gray-500 dark:text-gray-400">{d.dailyInterest}</div>
+                <div className="text-xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
+                  KSh {formatKes(dailyInterestKes)}
+                </div>
+                <div className="text-[10px] text-gray-400 mt-1">
+                  {d.monthlyInterest}: KSh {formatKes(monthlyInterestKes)}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Alert threshold */}
           <Card className="rounded-2xl">
             <CardContent className="p-4">
               <div className="text-xs text-gray-500 dark:text-gray-400">{d.alertThreshold}</div>

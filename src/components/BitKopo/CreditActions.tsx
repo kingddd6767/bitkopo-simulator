@@ -253,22 +253,37 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
               </div>
 
               {/* Loan summary */}
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-sm space-y-1">
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-sm space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">{t.dashboard.outstandingLoan}</span>
+                  <span className="text-gray-500">{lang === 'en' ? 'Principal' : 'Mkopo'}</span>
                   <span className="font-bold">KSh {formatKes(wallet.loanBalanceKes)}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span className={wallet.interestAccruedKes > 0 ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-gray-500'}>
+                    {lang === 'en' ? '⚡ Interest owed' : '⚡ Riba inayodaiwa'}
+                  </span>
+                  <span className={`font-bold ${wallet.interestAccruedKes > 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-gray-500'}`}>
+                    KSh {formatKes(wallet.interestAccruedKes)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1.5 mt-0.5">
+                  <span className="font-semibold">{lang === 'en' ? 'Total owed' : 'Jumla inayodaiwa'}</span>
+                  <span className="font-bold">KSh {formatKes(totalLoan)}</span>
+                </div>
+                {wallet.interestAccruedKes > 0 && (
+                  <div className="text-[10px] text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950 rounded-lg px-2 py-1.5 mt-1 leading-relaxed">
+                    ⚡ {lang === 'en'
+                      ? `Your repayment clears interest first (KSh ${formatKes(wallet.interestAccruedKes)}), then reduces the principal.`
+                      : `Malipo yako yanaondoa riba kwanza (KSh ${formatKes(wallet.interestAccruedKes)}), kisha yanapunguza mkopo.`}
+                  </div>
+                )}
+                <div className="flex justify-between pt-1 border-t border-gray-100 dark:border-gray-700">
                   <span className="text-gray-500">{lang === 'en' ? 'Daily interest' : 'Riba ya kila siku'}</span>
-                  <span className="font-bold text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE)}</span>
+                  <span className="font-medium text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">{lang === 'en' ? 'Monthly interest' : 'Riba ya kila mwezi'}</span>
-                  <span className="font-bold text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE * 30)}</span>
-                </div>
-                <div className="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1 mt-1">
-                  <span className="font-semibold">{lang === 'en' ? 'Total owed' : 'Jumla inayodaiwa'}</span>
-                  <span className="font-bold">KSh {formatKes(totalLoan)}</span>
+                  <span className="font-medium text-yellow-600">KSh {formatKes(wallet.loanBalanceKes * DAILY_INTEREST_RATE * 30)}</span>
                 </div>
               </div>
 
