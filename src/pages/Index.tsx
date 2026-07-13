@@ -19,7 +19,7 @@ import { History } from '@/components/BitKopo/History';
 import { Settings } from '@/components/BitKopo/Settings';
 import { cn } from '@/lib/utils';
 
-type Tab = 'dashboard' | 'buy' | 'credit' | 'history' | 'simulator' | 'education' | 'settings';
+type Tab = 'dashboard' | 'buy' | 'credit' | 'history' | 'more' | 'simulator' | 'education' | 'settings';
 
 const MOCK_BTC_PRICE_USD = 108000;
 
@@ -188,8 +188,8 @@ export default function Index() {
   }
 
 
-  function handleCompleteOnboarding() {
-    updateWallet({ onboardingComplete: true });
+  function handleCompleteOnboarding(mpesaName: string, mpesaPhone: string) {
+    updateWallet({ onboardingComplete: true, mpesaVerified: true, mpesaName, mpesaPhone });
   }
 
   function navigateToCreditDraw() {
@@ -206,7 +206,7 @@ export default function Index() {
 
   // Show onboarding
   if (!wallet.onboardingComplete) {
-    return <Onboarding lang={lang} onComplete={handleCompleteOnboarding} />;
+    return <Onboarding lang={lang} onComplete={(name, phone) => handleCompleteOnboarding(name, phone)} />;
   }
 
   const navItems: { id: Tab; emoji: string; labelEn: string; labelSw: string }[] = [
@@ -214,9 +214,7 @@ export default function Index() {
     { id: 'buy', emoji: '₿', labelEn: 'Bitcoin', labelSw: 'Bitcoin' },
     { id: 'credit', emoji: '💸', labelEn: 'Credit', labelSw: 'Mkopo' },
     { id: 'history', emoji: '📋', labelEn: 'History', labelSw: 'Historia' },
-    { id: 'simulator', emoji: '📉', labelEn: 'Sim', labelSw: 'Igiza' },
-    { id: 'education', emoji: '📚', labelEn: 'Learn', labelSw: 'Jifunza' },
-    { id: 'settings', emoji: '⚙️', labelEn: 'Settings', labelSw: 'Mipangilio' },
+    { id: 'more', emoji: '⋯', labelEn: 'More', labelSw: 'Zaidi' },
   ];
 
   return (
@@ -276,6 +274,51 @@ export default function Index() {
             txHistory={wallet.txHistory ?? []}
             lang={lang}
           />
+        )}
+
+        {activeTab === 'more' && (
+          <div className="space-y-3 pb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
+                <span className="text-white font-black text-sm">⋯</span>
+              </div>
+              <h2 className="text-xl font-black text-gray-900 dark:text-white">
+                {lang === 'en' ? 'More' : 'Zaidi'}
+              </h2>
+            </div>
+            {[
+              { id: 'simulator' as Tab, emoji: '📉', labelEn: 'Price Simulator', labelSw: 'Kisimulizi cha Bei', descEn: 'See how price changes affect your position', descSw: 'Ona jinsi mabadiliko ya bei yanavyoathiri nafasi yako' },
+              { id: 'education' as Tab, emoji: '📚', labelEn: 'Learn', labelSw: 'Jifunza', descEn: 'LTV safety, real platforms, liquidation risks', descSw: 'Usalama wa LTV, majukwaa halisi, hatari za liquidation' },
+              { id: 'settings' as Tab, emoji: '⚙️', labelEn: 'Settings', labelSw: 'Mipangilio', descEn: 'Language, alerts, price source, reset', descSw: 'Lugha, arifa, chanzo cha bei, weka upya' },
+            ].map(item => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className="w-full flex items-center gap-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-2xl flex-shrink-0">
+                  {item.emoji}
+                </div>
+                <div>
+                  <div className="font-bold text-gray-900 dark:text-white">{lang === 'en' ? item.labelEn : item.labelSw}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{lang === 'en' ? item.descEn : item.descSw}</div>
+                </div>
+                <span className="ml-auto text-gray-300 dark:text-gray-600 text-lg">›</span>
+              </button>
+            ))}
+
+            {/* Verified identity card */}
+            {wallet.mpesaVerified && (
+              <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-2xl p-4 flex items-center gap-3">
+                <span className="text-2xl">✅</span>
+                <div>
+                  <div className="font-bold text-green-800 dark:text-green-200 text-sm">{wallet.mpesaName}</div>
+                  <div className="text-xs text-green-600 dark:text-green-400 font-mono">{wallet.mpesaPhone}</div>
+                  <div className="text-xs text-green-500 mt-0.5">{lang === 'en' ? 'M-Pesa identity verified' : 'Utambulisho wa M-Pesa umethibitishwa'}</div>
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {activeTab === 'simulator' && (

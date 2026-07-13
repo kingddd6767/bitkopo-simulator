@@ -42,7 +42,6 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
 
   // M-Pesa send state
   const [sendAmount, setSendAmount] = useState('');
-  const [sendPhone, setSendPhone] = useState('');
   const [sendError, setSendError] = useState('');
   const [sendReceipt, setSendReceipt] = useState<{ amount: string; phone: string } | null>(null);
 
@@ -111,14 +110,11 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
   const sendKes = parseFloat(sendAmount) || 0;
   function handleMpesaSend() {
     setSendError('');
-    const phoneClean = sendPhone.replace(/\s/g, '');
     if (sendKes < 1) { setSendError(c.mpesaSendMinAmount); return; }
     if (sendKes > wallet.mpesaBalance) { setSendError(c.mpesaSendInsufficientFunds); return; }
-    if (!/^(07|01)\d{8}$/.test(phoneClean)) { setSendError(c.mpesaSendInvalidPhone); return; }
-    setSendReceipt({ amount: formatKes(sendKes), phone: phoneClean });
-    onMpesaSend(sendKes, phoneClean);
+    setSendReceipt({ amount: formatKes(sendKes), phone: wallet.mpesaPhone });
+    onMpesaSend(sendKes, wallet.mpesaPhone);
     setSendAmount('');
-    setSendPhone('');
   }
 
   return (
@@ -525,15 +521,13 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
                 <span className="font-bold text-green-700 dark:text-green-300">KSh {formatKes(wallet.mpesaBalance)}</span>
               </div>
 
-              <div className="space-y-2">
-                <Label>{c.mpesaPhoneLabel}</Label>
-                <Input
-                  type="tel"
-                  placeholder={c.mpesaPhonePlaceholder}
-                  value={sendPhone}
-                  onChange={e => { setSendPhone(e.target.value); setSendError(''); setSendReceipt(null); }}
-                  className="rounded-xl h-12 text-lg font-mono tracking-wider"
-                />
+              {/* Verified recipient */}
+              <div className="bg-green-50 dark:bg-green-950 rounded-xl px-3 py-2 flex items-center gap-2">
+                <span className="text-green-600">✅</span>
+                <div>
+                  <div className="text-xs text-gray-500">{lang === 'en' ? 'Sending to' : 'Inatumwa kwa'}</div>
+                  <div className="font-bold text-sm text-gray-900 dark:text-white">{wallet.mpesaName} · <span className="font-mono">{wallet.mpesaPhone}</span></div>
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -569,7 +563,7 @@ export function CreditActions({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KE
 
               <Button
                 onClick={handleMpesaSend}
-                disabled={!sendKes || !sendPhone}
+                disabled={!sendKes}
                 className="w-full h-12 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold"
               >
                 📱 {c.mpesaSendBtn}

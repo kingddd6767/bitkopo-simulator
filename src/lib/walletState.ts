@@ -47,8 +47,11 @@ export interface WalletState {
   language: 'en' | 'sw';
   darkMode: boolean;
 
-  // Onboarding
+  // Onboarding / KYC
   onboardingComplete: boolean;
+  mpesaVerified: boolean;
+  mpesaPhone: string;
+  mpesaName: string;
 
   // Demo
   demoStartTime: number;
@@ -68,10 +71,13 @@ export const INITIAL_STATE: WalletState = {
   language: 'en',
   darkMode: false,
   onboardingComplete: false,
+  mpesaVerified: false,
+  mpesaPhone: '',
+  mpesaName: '',
   demoStartTime: Date.now(),
 };
 
-export const STORAGE_KEY = 'bitkopo_wallet_v4';
+export const STORAGE_KEY = 'bitkopo_wallet_v5';
 
 export function loadWalletState(): WalletState {
   try {

@@ -209,6 +209,13 @@ export function BuyBitcoin({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, 
       {mode === 'onchain' && (
         <Card className="rounded-2xl">
           <CardContent className="p-4 space-y-3">
+            {!wallet.mpesaVerified && (
+              <div className="bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-200">
+                ⚠️ {lang === 'en'
+                  ? 'Bitcoin deposits require identity verification. Complete M-Pesa verification first (Settings → verify).'
+                  : 'Amana za Bitcoin zinahitaji uthibitisho wa utambulisho. Kamilisha uthibitisho wa M-Pesa kwanza.'}
+              </div>
+            )}
             <p className="text-xs text-gray-500">{b.btcAddress}</p>
             <div className="bg-gray-100 dark:bg-gray-800 rounded-xl p-3 font-mono text-xs break-all text-gray-700 dark:text-gray-300">
               {fakeAddress}
@@ -230,6 +237,13 @@ export function BuyBitcoin({ wallet, btcPriceUsd, kesRate = DEFAULT_USD_TO_KES, 
       {mode === 'lightning' && (
         <Card className="rounded-2xl">
           <CardContent className="p-4 space-y-3">
+            {!wallet.mpesaVerified && (
+              <div className="bg-yellow-50 dark:bg-yellow-950 border border-yellow-300 dark:border-yellow-700 rounded-xl p-3 text-xs text-yellow-800 dark:text-yellow-200">
+                ⚠️ {lang === 'en'
+                  ? 'Bitcoin deposits require identity verification. Complete M-Pesa verification first.'
+                  : 'Amana za Bitcoin zinahitaji uthibitisho wa utambulisho. Kamilisha uthibitisho wa M-Pesa kwanza.'}
+              </div>
+            )}
             <p className="text-xs text-gray-500">{b.lightningInvoice}</p>
             <div className="bg-gray-100 dark:bg-gray-800 rounded-xl p-3 font-mono text-xs break-all text-gray-700 dark:text-gray-300">
               {fakeLnInvoice}

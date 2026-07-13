@@ -5,6 +5,22 @@ Format: `## [version] — date`, sections: **Added**, **Changed**, **Fixed**, **
 
 ---
 
+## [1.3.0] — 2026-07-13
+
+### Added
+- **KYC onboarding via M-Pesa** — new 4th onboarding screen: user sends KSh 1 to Paybill 522522 / Account: VERIFY; simulates Safaricom Daraja M2B callback returning name + number; welcome screen on success
+- **Verified identity stored** — `mpesaName`, `mpesaPhone`, `mpesaVerified` in WalletState; shown in More tab
+- **5-tab nav** — collapsed from 7 tabs to Home / Bitcoin / Credit / History / More; Simulator, Learn, Settings live in a clean More menu
+- **M-Pesa Send uses verified number only** — no free-text phone input; send always goes to the verified number on file
+- **BTC deposit KYC notice** — On-Chain and Lightning deposit screens warn if M-Pesa not yet verified
+- **More tab** — menu with Simulator, Learn, Settings + verified identity card
+
+### Changed
+- `localStorage` key bumped to `v5` (added `mpesaVerified`, `mpesaPhone`, `mpesaName`)
+- Onboarding skip now jumps directly to the verify screen rather than bypassing it
+
+---
+
 ## [1.2.0] — 2026-07-12
 
 ### Added

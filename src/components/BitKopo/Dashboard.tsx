@@ -87,22 +87,18 @@ export function Dashboard({
   // M-Pesa card expanded send state
   const [mpesaExpanded, setMpesaExpanded] = useState(false);
   const [sendAmount, setSendAmount] = useState('');
-  const [sendPhone, setSendPhone] = useState('');
   const [sendError, setSendError] = useState('');
   const [sendReceipt, setSendReceipt] = useState<{ amount: string; phone: string } | null>(null);
   const sendKes = parseFloat(sendAmount) || 0;
 
   function handleMpesaSend() {
     setSendError('');
-    const phoneClean = sendPhone.replace(/\s/g, '');
     const c = translations[lang].credit;
     if (sendKes < 1) { setSendError(c.mpesaSendMinAmount); return; }
     if (sendKes > wallet.mpesaBalance) { setSendError(c.mpesaSendInsufficientFunds); return; }
-    if (!/^(07|01)\d{8}$/.test(phoneClean)) { setSendError(c.mpesaSendInvalidPhone); return; }
-    setSendReceipt({ amount: formatKes(sendKes), phone: phoneClean });
-    onMpesaSend(sendKes, phoneClean);
+    setSendReceipt({ amount: formatKes(sendKes), phone: wallet.mpesaPhone });
+    onMpesaSend(sendKes, wallet.mpesaPhone);
     setSendAmount('');
-    setSendPhone('');
   }
 
   // High LTV info banner — dismissed until LTV drops back below 80% then rises again
@@ -361,17 +357,13 @@ export function Dashboard({
               </div>
             ) : (
               <>
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    {translations[lang].credit.mpesaPhoneLabel}
-                  </Label>
-                  <Input
-                    type="tel"
-                    placeholder={translations[lang].credit.mpesaPhonePlaceholder}
-                    value={sendPhone}
-                    onChange={e => { setSendPhone(e.target.value); setSendError(''); }}
-                    className="rounded-xl h-11 font-mono tracking-wider"
-                  />
+                {/* Verified recipient */}
+                <div className="bg-green-50 dark:bg-green-950 rounded-xl px-3 py-2 flex items-center gap-2">
+                  <span className="text-green-600 text-sm">✅</span>
+                  <div className="flex-1">
+                    <div className="text-xs text-gray-500">{lang === 'en' ? 'Sending to' : 'Inatumwa kwa'}</div>
+                    <div className="font-bold text-sm text-gray-900 dark:text-white">{wallet.mpesaName} · <span className="font-mono">{wallet.mpesaPhone}</span></div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -409,7 +401,7 @@ export function Dashboard({
 
                 <Button
                   onClick={handleMpesaSend}
-                  disabled={!sendKes || !sendPhone}
+                  disabled={!sendKes}
                   className="w-full h-11 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold"
                 >
                   📱 {translations[lang].credit.mpesaSendBtn}
