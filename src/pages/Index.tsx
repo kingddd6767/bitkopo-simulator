@@ -273,6 +273,7 @@ export default function Index() {
           <History
             txHistory={wallet.txHistory ?? []}
             lang={lang}
+            simulatedDaysAhead={simulatedDaysAhead}
           />
         )}
 
